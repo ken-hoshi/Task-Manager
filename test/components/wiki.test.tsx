@@ -4,10 +4,9 @@ import type { Options } from "react-markdown";
 import Wiki, { sanitizeSchema } from "@/app/project/wiki/wiki";
 import { insertsOf, opsOf, resetSupabaseMock, setResponses } from "../helpers/mockSupabase";
 
-const setPageUpdated = jest.fn();
+const requestRefresh = jest.fn();
 const setNotificationValue = jest.fn();
 const postMailNotifications = jest.fn(async () => undefined);
-let pageUpdatedForTest = false;
 // ReactMarkdown に渡された値
 let markdownProps: Options;
 // ReactMarkdown に渡された、タグごとの描き方
@@ -36,7 +35,7 @@ jest.mock("@/app/provider/notificationProvider", () => ({
   useNotificationContext: () => ({ setNotificationValue }),
 }));
 jest.mock("@/app/provider/pageUpdateProvider", () => ({
-  usePageUpdateContext: () => ({ pageUpdated: pageUpdatedForTest, setPageUpdated }),
+  usePageUpdateContext: () => ({ requestRefresh }),
 }));
 jest.mock("@/app/provider/displayWorkspaceIdProvider", () => ({
   useDisplayWorkspaceIdContext: () => ({ displayWorkspaceId: 1 }),
@@ -48,7 +47,6 @@ jest.mock("@/app/lib/postMailNotifications", () => ({
 beforeEach(() => {
   jest.clearAllMocks();
   resetSupabaseMock();
-  pageUpdatedForTest = false;
 });
 
 const page = (id: number, title: string, smallProjectId: number) => ({
@@ -196,7 +194,6 @@ describe("小プロジェクトの切り替え", () => {
     const { rerender } = render(<Wiki {...props(1)} />);
     fireEvent.click(screen.getByText("議事録"));
 
-    pageUpdatedForTest = true;
     rerender(
       <Wiki {...props(1)} wikiDataList={[{ smallProjectId: 1, wikiDataArray: [page(1, "設計メモ", 1)] }]} />
     );
@@ -229,7 +226,7 @@ describe("追加", () => {
       expect(postMailNotifications).toHaveBeenCalledWith(1, 5, null, "P", "SP", "新しいページ", 0, [5, 6])
     );
     await waitFor(() => expect(screen.queryByRole("textbox", { name: "タイトル" })).not.toBeInTheDocument());
-    expect(setPageUpdated).toHaveBeenCalledWith(true);
+    expect(requestRefresh).toHaveBeenCalled();
     expect(button("ページを追加")).toHaveFocus();
   });
 
@@ -258,6 +255,26 @@ describe("追加", () => {
     await waitFor(() =>
       expect(setNotificationValue).toHaveBeenCalledWith({ message: "Wiki のページを追加しました。", color: 0 })
     );
+  });
+
+  it("追加のあと、読み直した一覧が届いたら、足したページを開く", async () => {
+    const { rerender } = render(<Wiki {...props()} />);
+    fireEvent.click(button("ページを追加"));
+    fireEvent.change(titleInput(), { target: { value: "新しいページ" } });
+    fireEvent.change(contentInput(), { target: { value: "文" } });
+    fireEvent.click(button("追加する"));
+    await waitFor(() => expect(requestRefresh).toHaveBeenCalled());
+
+    // 読み直しで、足したページを含む一覧が1回だけ届く
+    rerender(
+      <Wiki
+        {...props()}
+        wikiDataList={[
+          { smallProjectId: 1, wikiDataArray: [page(1, "設計メモ", 1), page(2, "議事録", 1), page(10, "新しいページ", 1)] },
+        ]}
+      />
+    );
+    await waitFor(() => expect(screen.getByTestId("markdown")).toHaveTextContent("新しいページの本文"));
   });
 
   it("ページが入ったあとに通知の処理が失敗しても、「追加しました」と出してフォームを閉じる", async () => {
@@ -295,7 +312,7 @@ describe("追加", () => {
     expect(contentInput()).toHaveValue("書いた本文");
     expect(titleInput()).toHaveFocus();
     // DB は変わっていないので読み直さない（読み直しの途中に送り直すと、保存後の読み直しが起きず古い表示が残る）
-    expect(setPageUpdated).not.toHaveBeenCalled();
+    expect(requestRefresh).not.toHaveBeenCalled();
   });
 
   it("追加のフォームを開いたまま小プロジェクトを切り替えても、書き始めた小プロジェクトに入れる", async () => {
@@ -419,7 +436,7 @@ describe("編集", () => {
     await waitFor(() => expect(button("更新する")).toBeEnabled());
     expect(titleInput()).toHaveValue("直した題");
     // ページが消えたことを一覧に映すため、この失敗だけは読み直す
-    expect(setPageUpdated).toHaveBeenCalledWith(true);
+    expect(requestRefresh).toHaveBeenCalled();
   });
 
   it("編集を保存したあと、ほかの人がページを足しても、読んでいるページのまま", async () => {
@@ -429,7 +446,6 @@ describe("編集", () => {
     fireEvent.click(button("更新する"));
     await waitFor(() => expect(screen.queryByRole("textbox", { name: "タイトル" })).not.toBeInTheDocument());
 
-    pageUpdatedForTest = true;
     rerender(
       <Wiki
         {...props()}
@@ -456,7 +472,7 @@ describe("編集", () => {
     );
     await waitFor(() => expect(button("更新する")).toBeEnabled());
     expect(titleInput()).toHaveValue("直した題");
-    expect(setPageUpdated).not.toHaveBeenCalled();
+    expect(requestRefresh).not.toHaveBeenCalled();
   });
 
   it("「キャンセル」で閉じると、「編集」へフォーカスを戻す", () => {
@@ -537,7 +553,6 @@ describe("削除", () => {
     fireEvent.click(button("「議事録」を削除"));
 
     // 定期の読み直しで、2番目に別のページが入る
-    pageUpdatedForTest = true;
     rerender(
       <Wiki
         {...props()}
@@ -562,13 +577,11 @@ describe("削除", () => {
     fireEvent.click(screen.getByRole("button", { name: "削除する" }));
     await waitFor(() => expect(screen.queryByRole("button", { name: "削除する" })).not.toBeInTheDocument());
 
-    // 読み直しは、まず古い一覧のまま走り、終わると0件が届く
-    pageUpdatedForTest = true;
+    // 先に古い一覧のままの配列が届き、そのあと0件が届く
     rerender(<Wiki {...props()} wikiDataList={onePage} />);
     await act(async () => {
       await new Promise((resolve) => setTimeout(resolve, 0));
     });
-    pageUpdatedForTest = false;
     rerender(<Wiki {...props()} wikiDataList={[{ smallProjectId: 1, wikiDataArray: [] }]} />);
     await waitFor(() => expect(button("ページを追加")).toHaveFocus());
   });
@@ -592,7 +605,6 @@ describe("削除", () => {
     await waitFor(() => expect(screen.queryByRole("button", { name: "削除する" })).not.toBeInTheDocument());
     (document.activeElement as HTMLElement | null)?.blur();
 
-    pageUpdatedForTest = true;
     rerender(
       <>
         <input aria-label="別の欄" />

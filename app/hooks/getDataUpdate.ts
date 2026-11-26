@@ -4,7 +4,7 @@ import { usePageUpdateContext } from "../provider/pageUpdateProvider";
 export const getDataUpdate = () => {
   const UPDATE_TIME = 1 * 60 * 15 * 1000;
   const UPDATE_LAST_ACTIVITY_KEY = "updateLastActivityTime";
-  const { pageUpdated, setPageUpdated } = usePageUpdateContext();
+  const { refreshKey, requestRefresh } = usePageUpdateContext();
 
   useEffect(() => {
     let timer: NodeJS.Timeout;
@@ -16,7 +16,7 @@ export const getDataUpdate = () => {
     const startGetDataUpdateTimer = () => {
       clearTimeout(timer);
       timer = setTimeout(() => {
-        setPageUpdated(true);
+        requestRefresh();
       }, UPDATE_TIME);
     };
 
@@ -40,7 +40,7 @@ export const getDataUpdate = () => {
       const elapsedTime = Date.now() - updateLastActivityTime;
       if (elapsedTime > UPDATE_TIME) {
         localStorage.removeItem(UPDATE_LAST_ACTIVITY_KEY);
-        setPageUpdated(true);
+        requestRefresh();
       }
     };
 
@@ -60,5 +60,5 @@ export const getDataUpdate = () => {
       window.removeEventListener("keydown", handleUserActivity);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, [pageUpdated]);
+  }, [refreshKey]);
 };

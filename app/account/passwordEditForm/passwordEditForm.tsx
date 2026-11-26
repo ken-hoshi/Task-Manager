@@ -31,7 +31,7 @@ const PasswordEditForm: React.FC<PasswordEditForm> = ({
   email,
 }) => {
   const { setNotificationValue } = useNotificationContext();
-  const { setPageUpdated } = usePageUpdateContext();
+  const { requestRefresh } = usePageUpdateContext();
 
   const [updateLoading, setUpdateLoading] = useState(false);
   const [newPasswordError, setNewPasswordError] = useState("");
@@ -119,7 +119,7 @@ const PasswordEditForm: React.FC<PasswordEditForm> = ({
 
       // 保存できたときだけ、知らせて閉じる（以前は失敗のあとも「更新しました」で上書きしていた）
       setUpdateLoading(false);
-      setPageUpdated(true);
+      requestRefresh();
       setNotificationValue({
         message: "パスワードを更新しました。",
         color: 0,

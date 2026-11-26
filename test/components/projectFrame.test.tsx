@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import SuspenseProject from "@/app/project/suspenseProject/suspenseProject";
 import { opsOf, resetSupabaseMock, setResponses } from "../helpers/mockSupabase";
 
-const setPageUpdated = jest.fn();
+const requestRefresh = jest.fn();
 const setNotificationValue = jest.fn();
 const fetchProjectDetailsData = jest.fn();
 
@@ -22,7 +22,7 @@ jest.mock("@/app/provider/notificationProvider", () => ({
   }),
 }));
 jest.mock("@/app/provider/pageUpdateProvider", () => ({
-  usePageUpdateContext: () => ({ pageUpdated: false, setPageUpdated }),
+  usePageUpdateContext: () => ({ refreshKey: 0, requestRefresh }),
 }));
 jest.mock("@/app/provider/displayWorkspaceIdProvider", () => ({
   useDisplayWorkspaceIdContext: () => ({ setDisplayWorkspaceId: jest.fn() }),
@@ -151,7 +151,7 @@ describe("タブと「自分のタスクだけ」", () => {
     fireEvent.click(toggle);
     expect(toggle).toHaveAttribute("aria-checked", "true");
     expect(screen.getByText(/自分だけ:true/)).toBeInTheDocument();
-    expect(setPageUpdated).toHaveBeenCalledWith(true);
+    expect(requestRefresh).toHaveBeenCalled();
   });
 });
 
@@ -224,21 +224,21 @@ describe("小プロジェクトの帯", () => {
         ["eq", ["id", 11]],
       ])
     );
-    expect(setPageUpdated).toHaveBeenCalledWith(true);
+    expect(requestRefresh).toHaveBeenCalled();
   });
 
   test("「完了にする」は、保存の返事が来てから画面を読み直す", async () => {
     let finish: (value: unknown) => void = () => {};
     setResponses("small_projects", new Promise((resolve) => (finish = resolve)) as never);
     await renderPage();
-    setPageUpdated.mockClear();
+    requestRefresh.mockClear();
 
     fireEvent.click(screen.getByRole("button", { name: "「一覧」を完了にする" }));
     await waitFor(() => expect(opsOf("small_projects")).toContainEqual(["update", [{ isFinished: true }]]));
-    expect(setPageUpdated).not.toHaveBeenCalled();
+    expect(requestRefresh).not.toHaveBeenCalled();
 
     await act(async () => finish({ data: null, error: null }));
-    await waitFor(() => expect(setPageUpdated).toHaveBeenCalledWith(true));
+    await waitFor(() => expect(requestRefresh).toHaveBeenCalled());
   });
 
   test("完了済みの小プロジェクトで押すと、isFinished を false で送る", async () => {

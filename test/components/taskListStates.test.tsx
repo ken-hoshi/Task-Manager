@@ -5,7 +5,7 @@ import TaskList from "@/app/project/taskList/taskList";
 import { opsOf, resetSupabaseMock } from "../helpers/mockSupabase";
 import { genre, smallProjectTaskGenreData, statuses, task } from "./taskFixtures";
 
-const setPageUpdated = jest.fn();
+const requestRefresh = jest.fn();
 const setNotificationValue = jest.fn();
 const push = jest.fn();
 const postMailNotifications = jest.fn();
@@ -20,7 +20,7 @@ jest.mock("@/app/provider/notificationProvider", () => ({
   useNotificationContext: () => ({ setNotificationValue }),
 }));
 jest.mock("@/app/provider/pageUpdateProvider", () => ({
-  usePageUpdateContext: () => ({ pageUpdated: false, setPageUpdated }),
+  usePageUpdateContext: () => ({ refreshKey: 0, requestRefresh }),
 }));
 jest.mock("@/app/provider/displayWorkspaceIdProvider", () => ({
   useDisplayWorkspaceIdContext: () => ({ displayWorkspaceId: 1 }),
@@ -145,9 +145,9 @@ describe("ステータスを変えたときの読み直し", () => {
     fireEvent.click(await screen.findByRole("menuitemradio", { name: "完了" }));
     await waitFor(() => expect(postMailNotifications).toHaveBeenCalledWith(1, 5, 1, null, null, null, 1, []));
     expect(opsOf("tasks")).toContainEqual(["update", [{ status_id: 3 }]]);
-    expect(setPageUpdated).not.toHaveBeenCalled();
+    expect(requestRefresh).not.toHaveBeenCalled();
 
     finish(undefined);
-    await waitFor(() => expect(setPageUpdated).toHaveBeenCalledWith(true));
+    await waitFor(() => expect(requestRefresh).toHaveBeenCalled());
   });
 });

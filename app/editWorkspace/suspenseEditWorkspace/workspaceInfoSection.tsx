@@ -27,7 +27,7 @@ const WorkspaceInfoSection: React.FC<WorkspaceInfoSectionProps> = ({
   setActiveForm,
 }) => {
   const { setNotificationValue } = useNotificationContext();
-  const { setPageUpdated } = usePageUpdateContext();
+  const { requestRefresh } = usePageUpdateContext();
   const [editName, setEditName] = useState("");
   const [saving, setSaving] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -83,7 +83,7 @@ const WorkspaceInfoSection: React.FC<WorkspaceInfoSectionProps> = ({
 
       setWorkspaceData((prev) => ({ ...prev, name: editName }));
       // サイドバーのワークスペース名も読み直す
-      setPageUpdated(true);
+      requestRefresh();
       setNotificationValue({
         message: "ワークスペース名を更新しました。",
         color: 0,

@@ -159,7 +159,7 @@ const TaskList: React.FC<TaskListProps> = ({
 
   const { newItem } = useFlashDisplayContext();
   const { setNotificationValue } = useNotificationContext();
-  const { pageUpdated, setPageUpdated } = usePageUpdateContext();
+  const { requestRefresh } = usePageUpdateContext();
   const { displayWorkspaceId } = useDisplayWorkspaceIdContext();
   const router = useRouter();
 
@@ -249,7 +249,8 @@ const TaskList: React.FC<TaskListProps> = ({
       const kept = [...prev].filter((id) => ids.has(id));
       return kept.length === prev.size ? prev : new Set(kept);
     });
-  }, [filterMyTasks, pageUpdated, displaySmallProjectId]);
+    // 合図ではなく、親が渡すデータを見る（理由は pageUpdateProvider.tsx）
+  }, [filterMyTasks, displaySmallProjectId, taskData, taskGenreData, smallProjectTaskGenreData, taskAttachedFileData, smallProjectIdList]);
 
   const handleStatusChange = async (taskId: number, statusId: number) => {
     try {
@@ -285,7 +286,7 @@ const TaskList: React.FC<TaskListProps> = ({
         color: 1,
       });
     }
-    setPageUpdated(true);
+    requestRefresh();
   };
 
   const toggleDetails = (taskId: number) => {

@@ -101,7 +101,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
   attachedFileDataArray,
   userId,
 }) => {
-  const { pageUpdated, setPageUpdated } = usePageUpdateContext();
+  const { refreshKey, requestRefresh } = usePageUpdateContext();
   const { newItem } = useFlashDisplayContext();
   const { setNotificationValue } = useNotificationContext();
   const { displayWorkspaceId } = useDisplayWorkspaceIdContext();
@@ -113,11 +113,11 @@ const ProjectList: React.FC<ProjectListProps> = ({
   // 以前と同じく、画面が読み直しを始めた時点で小プロジェクトの開閉を閉じる。
   // プロジェクトの開閉は残すが、一覧から消えたプロジェクトの分は捨てる。
   // effect ではなく描画の中で合わせ、古い開閉のまま1回描くことを避ける（React の「props が変わったら state を合わせる」形）
-  const [prevPageUpdated, setPrevPageUpdated] = useState(pageUpdated);
+  const [prevRefreshKey, setPrevRefreshKey] = useState(refreshKey);
   const [prevProjects, setPrevProjects] = useState(projectDataArray);
-  if (pageUpdated !== prevPageUpdated) {
-    setPrevPageUpdated(pageUpdated);
-    if (pageUpdated) setOpenSmallProjectIds(new Set());
+  if (refreshKey !== prevRefreshKey) {
+    setPrevRefreshKey(refreshKey);
+    setOpenSmallProjectIds(new Set());
   }
   if (projectDataArray !== prevProjects) {
     setPrevProjects(projectDataArray);
@@ -206,12 +206,12 @@ const ProjectList: React.FC<ProjectListProps> = ({
       console.error("Update Small Projects", error);
       setNotificationValue({ message: "小プロジェクトを更新できませんでした。", color: 1 });
     }
-    setPageUpdated(true);
+    requestRefresh();
   };
 
   const handleToggleShowFinished = () => {
     setShowFinished(!showFinished);
-    setPageUpdated(true);
+    requestRefresh();
   };
 
   // 小プロジェクトの詳細。メンバー・ジャンル・詳細・添付

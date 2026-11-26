@@ -8,11 +8,11 @@ const mockPush = jest.fn();
 const mockLogout = jest.fn();
 const mockSetNotification = jest.fn();
 const mockSetDisplayWorkspaceId = jest.fn();
-const mockSetPageUpdated = jest.fn();
+const mockRequestRefresh = jest.fn();
 const mockGetSession = jest.fn();
 const mockShellCurrent = jest.fn();
 let mockQuery = "workspaceId=1";
-let mockPageUpdated = false;
+let mockRefreshKey = 0;
 let mockOnDragEnd: ((event: DragEndEvent) => Promise<void>) | undefined;
 
 jest.mock("next/navigation", () => ({
@@ -47,7 +47,7 @@ jest.mock("@/app/provider/displayWorkspaceIdProvider", () => ({
   }),
 }));
 jest.mock("@/app/provider/pageUpdateProvider", () => ({
-  usePageUpdateContext: () => ({ pageUpdated: mockPageUpdated, setPageUpdated: mockSetPageUpdated }),
+  usePageUpdateContext: () => ({ refreshKey: mockRefreshKey, requestRefresh: mockRequestRefresh }),
 }));
 // サイドバーは appShell のテストで確かめるので、中身だけ描く
 jest.mock("@/app/component/appShell/appShell", () => ({
@@ -117,7 +117,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   resetSupabaseMock();
   mockQuery = "workspaceId=1";
-  mockPageUpdated = false;
+  mockRefreshKey = 0;
   mockOnDragEnd = undefined;
   mockGetSession.mockResolvedValue({ user: { id: "auth-1" } });
   setResponses("workspace", ok(workspaceRow()));
@@ -217,12 +217,6 @@ describe("表示", () => {
     expect(screen.queryByText("前の名前")).not.toBeInTheDocument();
   });
 
-  it("名前を変えたあとの読み直しの合図は、すぐ戻す", async () => {
-    mockPageUpdated = true;
-    await renderPage();
-    expect(mockSetPageUpdated).toHaveBeenCalledWith(false);
-  });
-
   it("作成と参加の画面へ、今のワークスペースを持って移る", async () => {
     await renderPage();
 
@@ -255,7 +249,7 @@ describe("基本情報", () => {
       ["eq", ["id", 1]],
     ]);
     expect(screen.getByText("新しい名前")).toBeInTheDocument();
-    expect(mockSetPageUpdated).toHaveBeenCalledWith(true);
+    expect(mockRequestRefresh).toHaveBeenCalled();
     expect(mockSetNotification).toHaveBeenCalledWith({ message: "ワークスペース名を更新しました。", color: 0 });
     expect(button("ワークスペース名を編集")).toHaveFocus();
   });
@@ -273,7 +267,7 @@ describe("基本情報", () => {
 
     expect(mockSetNotification).toHaveBeenCalledWith({ message: "ワークスペース名を更新できませんでした。", color: 1 });
     expect(screen.getByText("開発チーム")).toBeInTheDocument();
-    expect(mockSetPageUpdated).not.toHaveBeenCalledWith(true);
+    expect(mockRequestRefresh).not.toHaveBeenCalled();
     consoleError.mockRestore();
   });
 

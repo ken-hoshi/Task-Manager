@@ -169,7 +169,7 @@ const Wiki: React.FC<WikiProps> = ({
   const [updateFlg, setUpdateFlg] = useState(false);
   const [postLoading, setPostLoading] = useState(false);
   const { displayWorkspaceId } = useDisplayWorkspaceIdContext();
-  const { pageUpdated, setPageUpdated } = usePageUpdateContext();
+  const { requestRefresh } = usePageUpdateContext();
   const { setNotificationValue } = useNotificationContext();
 
   const fieldId = useId();
@@ -222,7 +222,8 @@ const Wiki: React.FC<WikiProps> = ({
         setDisplayWikiNumber(0);
       }
     }
-  }, [pageUpdated, displaySmallProjectId]);
+    // 合図ではなく、親が渡すデータを見る（理由は pageUpdateProvider.tsx）
+  }, [displaySmallProjectId, wikiDataList, smallProjectIdList]);
 
   // フォームを閉じたら、開いたボタンへフォーカスを戻す（閉じると、押した「キャンセル」などが消えてフォーカスが body へ落ちる）。
   // 追加のあとは通知の処理を待つ間ボタンが押せないので、待ち終えてから戻す
@@ -349,7 +350,7 @@ const Wiki: React.FC<WikiProps> = ({
         color: 1,
       });
     }
-    setPageUpdated(true);
+    requestRefresh();
     setDeleteModalOpen(false);
   };
 
@@ -429,7 +430,7 @@ const Wiki: React.FC<WikiProps> = ({
         }
         if (!updatedRows || updatedRows.length === 0) {
           // ページが消えたことを一覧に映す
-          setPageUpdated(true);
+          requestRefresh();
           throw new Error("Wiki page to update was not found.");
         }
         setEditFormOpen(!editFormOpen);
@@ -443,7 +444,7 @@ const Wiki: React.FC<WikiProps> = ({
       // 保存できたときだけ入力を消して読み直す。失敗では DB が変わらないので読み直さない
       // （読み直しの途中に送り直すと、保存後の読み直しが起きず古い表示が残る）
       onClose();
-      setPageUpdated(true);
+      requestRefresh();
     } catch (error) {
       console.error(
         addFormOpen ? "Error Add Wiki Data " : "Error Update Wiki Data ",

@@ -113,7 +113,7 @@ const TaskPopup: React.FC<TaskPopupProps> = ({
   const [getLoading, setGetLoading] = useState(true);
   const [postLoading, setPostLoading] = useState(false);
 
-  const { setPageUpdated } = usePageUpdateContext();
+  const { requestRefresh } = usePageUpdateContext();
   const { setNotificationValue } = useNotificationContext();
   const { addItem } = useFlashDisplayContext();
 
@@ -707,7 +707,7 @@ const TaskPopup: React.FC<TaskPopupProps> = ({
           color: 0,
         });
         setPostLoading(false);
-        setPageUpdated(true);
+        requestRefresh();
         onClose();
       } else {
         const { data: taskInsertData, error: taskInsertError } =
@@ -772,7 +772,7 @@ const TaskPopup: React.FC<TaskPopupProps> = ({
           color: 0,
         });
         setPostLoading(false);
-        setPageUpdated(true);
+        requestRefresh();
         onClose();
       }
     } catch (error) {
@@ -782,7 +782,7 @@ const TaskPopup: React.FC<TaskPopupProps> = ({
         color: 1,
       });
       setPostLoading(false);
-      setPageUpdated(true);
+      requestRefresh();
     }
   };
 

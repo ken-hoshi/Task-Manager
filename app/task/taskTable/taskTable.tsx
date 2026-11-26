@@ -100,7 +100,7 @@ const TaskTable: React.FC<TaskTableProps> = ({
   statuses,
 }) => {
   const { setNotificationValue } = useNotificationContext();
-  const { setPageUpdated } = usePageUpdateContext();
+  const { requestRefresh } = usePageUpdateContext();
   const { displayWorkspaceId } = useDisplayWorkspaceIdContext();
   const { newItem } = useFlashDisplayContext();
 
@@ -180,7 +180,7 @@ const TaskTable: React.FC<TaskTableProps> = ({
   const handleFilter = () => {
     closeAllDetails();
     // 絞り込みを外すときは、以前と同じく画面全体を読み直す
-    if (onlyNotCompleted) setPageUpdated(true);
+    if (onlyNotCompleted) requestRefresh();
     setOnlyNotCompleted(!onlyNotCompleted);
   };
 
@@ -204,7 +204,7 @@ const TaskTable: React.FC<TaskTableProps> = ({
       console.error("Update Status", error);
       setNotificationValue({ message: "ステータスを変更できませんでした。", color: 1 });
     }
-    setPageUpdated(true);
+    requestRefresh();
   };
 
   const sortIcon = (key: SortableKey) => {

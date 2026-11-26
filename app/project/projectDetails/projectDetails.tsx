@@ -117,7 +117,7 @@ const ProjectDetails: React.FC<ProjectDetailsProps> = ({
   const [detailsOpen, setDetailsOpen] = useState(false);
 
   const { setNotificationValue } = useNotificationContext();
-  const { pageUpdated, setPageUpdated } = usePageUpdateContext();
+  const { requestRefresh } = usePageUpdateContext();
   const router = useRouter();
 
   useEffect(() => {
@@ -171,7 +171,8 @@ const ProjectDetails: React.FC<ProjectDetailsProps> = ({
     setSmallProjectMemberListData(smallProjectMemberListData!);
     setSmallProjectTaskGenreListData(smallProjectTaskGenreListData!);
     setSmallProjectAttachedFileListData(smallProjectAttachedFileListData!);
-  }, [pageUpdated, displaySmallProjectId]);
+    // 合図ではなく、親が渡すデータを見る（理由は pageUpdateProvider.tsx）
+  }, [displaySmallProjectId, smallProjectData, smallProjectStatusData, smallProjectMemberData, smallProjectTaskGenreData, smallProjectAttachedFileData, smallProjectIdList]);
 
   // 更新が終わってから画面を読み直す（先に読み直すと、表示が古いまま残ることがある）
   const handleFinishedSmallProject = async (
@@ -192,7 +193,7 @@ const ProjectDetails: React.FC<ProjectDetailsProps> = ({
         color: 1,
       });
     }
-    setPageUpdated(true);
+    requestRefresh();
   };
 
   // データが見つからないとき（タスク画面へ戻る途中）は何も描かない

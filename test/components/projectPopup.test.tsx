@@ -12,7 +12,7 @@ import {
   storageCalls,
 } from "../helpers/mockSupabase";
 
-const setPageUpdated = jest.fn();
+const requestRefresh = jest.fn();
 const setNotificationValue = jest.fn();
 const addItem = jest.fn();
 
@@ -23,7 +23,7 @@ jest.mock("@/app/provider/notificationProvider", () => ({
   useNotificationContext: () => ({ setNotificationValue }),
 }));
 jest.mock("@/app/provider/pageUpdateProvider", () => ({
-  usePageUpdateContext: () => ({ pageUpdated: false, setPageUpdated }),
+  usePageUpdateContext: () => ({ refreshKey: 0, requestRefresh }),
 }));
 jest.mock("@/app/provider/flashDisplayProvider", () => ({
   useFlashDisplayContext: () => ({ addItem }),

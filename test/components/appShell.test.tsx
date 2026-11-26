@@ -7,11 +7,11 @@ import { opsOf, resetSupabaseMock } from "../helpers/mockSupabase";
 
 const push = jest.fn();
 const setDisplayWorkspaceId = jest.fn();
-const setPageUpdated = jest.fn();
+const requestRefresh = jest.fn();
 const useLogout = jest.fn();
 // 画面ごとに変えられるよう、context の値は変数で持つ
 let displayWorkspaceId: number | null = 1;
-let pageUpdated = false;
+let refreshKey = 0;
 
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ push }),
@@ -36,7 +36,7 @@ jest.mock("../../app/provider/displayWorkspaceIdProvider", () => ({
   }),
 }));
 jest.mock("../../app/provider/pageUpdateProvider", () => ({
-  usePageUpdateContext: () => ({ pageUpdated, setPageUpdated }),
+  usePageUpdateContext: () => ({ refreshKey, requestRefresh }),
 }));
 
 const daysAgo = (days: number) =>
@@ -46,7 +46,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   resetSupabaseMock();
   displayWorkspaceId = 1;
-  pageUpdated = false;
+  refreshKey = 0;
   (getWorkspace as jest.Mock).mockResolvedValue([
     { workspace: { id: 1, workspace_name: "開発チーム" } },
     { workspace: [{ id: 2, workspace_name: "営業チーム" }] },
@@ -134,7 +134,7 @@ describe("AppShell", () => {
     chooseWorkspace("開発チーム", "営業チーム");
 
     expect(setDisplayWorkspaceId).toHaveBeenCalledWith(2);
-    expect(setPageUpdated).not.toHaveBeenCalled();
+    expect(requestRefresh).not.toHaveBeenCalled();
     expect(push).not.toHaveBeenCalled();
   });
 
@@ -145,14 +145,14 @@ describe("AppShell", () => {
 
     expect(setDisplayWorkspaceId).toHaveBeenCalledWith(2);
     expect(push).toHaveBeenCalledWith("/editWorkspace?workspaceId=2");
-    expect(setPageUpdated).not.toHaveBeenCalled();
+    expect(requestRefresh).not.toHaveBeenCalled();
   });
 
   it("設定の画面では、読み直しの合図でワークスペースの一覧も読み直す", async () => {
     const { rerender } = await renderShell({ kind: "workspaceSettings" });
     expect(getWorkspace).toHaveBeenCalledTimes(1);
 
-    pageUpdated = true;
+    refreshKey += 1;
     await act(async () => {
       rerender(shell({ kind: "workspaceSettings" }));
     });
@@ -163,7 +163,7 @@ describe("AppShell", () => {
   it("タスク画面では、読み直しの合図でワークスペースの一覧を読み直さない", async () => {
     const { rerender } = await renderShell({ kind: "tasks" });
 
-    pageUpdated = true;
+    refreshKey += 1;
     await act(async () => {
       rerender(shell({ kind: "tasks" }));
     });
@@ -199,7 +199,7 @@ describe("AppShell", () => {
     chooseWorkspace("開発チーム", "営業チーム");
 
     expect(setDisplayWorkspaceId).toHaveBeenCalledWith(2);
-    expect(setPageUpdated).toHaveBeenCalledWith(true);
+    expect(requestRefresh).toHaveBeenCalled();
     expect(push).not.toHaveBeenCalled();
   });
 
@@ -210,7 +210,7 @@ describe("AppShell", () => {
 
     expect(setDisplayWorkspaceId).toHaveBeenCalledWith(2);
     expect(push).toHaveBeenCalledWith("/task");
-    expect(setPageUpdated).not.toHaveBeenCalled();
+    expect(requestRefresh).not.toHaveBeenCalled();
   });
 
   it("今のワークスペースを選び直しても何もしない", async () => {
