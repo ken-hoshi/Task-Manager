@@ -78,6 +78,16 @@ const WorkspaceInfoSection: React.FC<WorkspaceInfoSectionProps> = ({
         .eq("id", workspaceData.id);
 
       if (workspaceNameUpdateError) {
+        // 名前は全ワークスペースで一意（DB の一意の制約）。重なったら、フォームを残して直してもらう
+        if (workspaceNameUpdateError.code === "23505") {
+          setNotificationValue({
+            message: "同じ名前のワークスペースがあります。",
+            color: 1,
+          });
+          setSaving(false);
+          document.getElementById("workspace-name-input")?.focus();
+          return;
+        }
         throw workspaceNameUpdateError;
       }
 

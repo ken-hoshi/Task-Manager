@@ -362,13 +362,18 @@ const TaskCalender: React.FC<TaskCalenderProps> = ({
 
   const handleStatusChange = async (taskId: number, statusId: number) => {
     try {
-      const { error } = await clientSupabase
+      const { data: updatedRows, error } = await clientSupabase
         .from("tasks")
         .update({ status_id: statusId })
-        .eq("id", taskId);
+        .eq("id", taskId)
+        .select("id");
 
       if (error) {
         throw error;
+      }
+      // ほかの人が先にタスクを消していると、エラーにならず0件になるので確かめる
+      if (updatedRows?.length === 0) {
+        throw new Error("The task was not found. Someone may have deleted it.");
       }
 
       // 通知は待たない（待つと、ステータスの表示が変わるのが遅れる。タスク画面の表と同じ）
@@ -449,13 +454,18 @@ const TaskCalender: React.FC<TaskCalenderProps> = ({
           updateData[numberOfDaysDaysField] = numberOfDays;
         }
 
-        const { error: taskUpdateError } = await clientSupabase
+        const { data: updatedRows, error: taskUpdateError } = await clientSupabase
           .from(tableName)
           .update(updateData)
-          .eq("id", taskId);
+          .eq("id", taskId)
+          .select("id");
 
         if (taskUpdateError) {
           throw taskUpdateError;
+        }
+        // ほかの人が先に行を消していると、エラーにならず0件になるので確かめる
+        if (updatedRows?.length === 0) {
+          throw new Error("The row was not found. Someone may have deleted it.");
         }
 
         if (target == Target.task || target == Target.taskResult) {

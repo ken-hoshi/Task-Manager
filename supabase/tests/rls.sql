@@ -260,6 +260,25 @@ begin
   if found then
     raise exception 'FAIL 36: A が B の名前を変えられる';
   end if;
+
+  -- ワークスペース名は全ワークスペースで一意。名前を変えるときも、ほかのワークスペースと同じ名前にはできない
+  begin
+    update public.workspace set workspace_name = 'RLS Test WS B' where workspace_name = 'RLS Test WS A';
+    raise exception 'FAIL 37: ほかのワークスペースと同じ名前に変えられる';
+  exception when unique_violation then null;
+  end;
+
+  -- 締切の通知は、同じ人に同じ文を1件だけ入れられる
+  insert into public.mail_notifications (user_id, workspace_id, text)
+    select private.current_user_id(), id, 'タスク「RLS Test」の期限は明日です！'
+    from public.workspace where workspace_name = 'RLS Test WS A';
+  begin
+    insert into public.mail_notifications (user_id, workspace_id, text)
+      select private.current_user_id(), id, 'タスク「RLS Test」の期限は明日です！'
+      from public.workspace where workspace_name = 'RLS Test WS A';
+    raise exception 'FAIL 38: 同じ締切の通知を2件入れられる';
+  exception when unique_violation then null;
+  end;
 end $$;
 
 -- ---------------------------------------------------------------
@@ -293,6 +312,17 @@ begin
 end $$;
 
 reset role;
+
+-- 認証のメールが変わったら、users のメールもそろう（postgres の権限で、認証の側を変える）
+update auth.users set email = 'rls-test-c-changed@example.com'
+  where id = '00000000-0000-0000-0000-00000000000c';
+do $$
+begin
+  if not exists (select 1 from public.users where email = 'rls-test-c-changed@example.com') then
+    raise exception 'FAIL 39: 認証のメールを変えても、users のメールがそろわない';
+  end if;
+end $$;
+
 rollback;
 
 select 'RLS テスト: すべて通過（テストのデータは取り消し済み）' as result;

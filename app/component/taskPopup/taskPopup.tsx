@@ -23,6 +23,7 @@ import { FileDropzone } from "@/components/file-dropzone";
 import { FormField, RequiredNote } from "@/components/form-field";
 import { keepDialogOpenWhilePopupOpen } from "@/lib/dialog";
 import { clientSupabase } from "@/app/lib/supabase/client";
+import { toDateColumn } from "@/app/lib/formatDateTime";
 import { useNotificationContext } from "@/app/provider/notificationProvider";
 import { usePageUpdateContext } from "@/app/provider/pageUpdateProvider";
 import { useFlashDisplayContext } from "@/app/provider/flashDisplayProvider";
@@ -572,21 +573,20 @@ const TaskPopup: React.FC<TaskPopupProps> = ({
     e.preventDefault();
 
     if (postLoading) return;
+    // 期間の欄は開始だけ選んでも空にならず、required を通る。送る前に両方そろっているかを確かめる
+    if (!selectedStartDate || !selectedDeadlineDate) {
+      setNotificationValue({ message: "期間の開始と終了を選んでください。", color: 1 });
+      return;
+    }
     setPostLoading(true);
-
-    const startDateWithTime = new Date(selectedStartDate!);
-    startDateWithTime.setHours(9, 0, 0, 0);
-
-    const deadlineDateWithTime = new Date(selectedDeadlineDate!);
-    deadlineDateWithTime.setHours(9, 0, 0, 0);
 
     const payloadValue = {
       task_name: taskName,
       small_project_id: selectedSmallProject!.value,
       assigned_user_id: selectedUser!.value,
       task_genre_id: selectedTaskGenre?.value,
-      start_date: startDateWithTime,
-      deadline_date: deadlineDateWithTime,
+      start_date: toDateColumn(selectedStartDate),
+      deadline_date: toDateColumn(selectedDeadlineDate),
       number_of_days: numberOfDays,
       details: details,
     };

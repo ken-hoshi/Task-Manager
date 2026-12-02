@@ -1,6 +1,6 @@
 // タスクの作成・編集のポップアップ（TaskPopup）。画面に出る文字・欄の名前と、DB に送る値で確かめる。
 // ここでは、プロジェクト画面から小プロジェクトを決めて開く「作成」の流れを使う
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import TaskPopup from "@/app/component/taskPopup/taskPopup";
 import { getProjectData } from "@/app/lib/api/getProjectData";
 import { getSmallProjectData } from "@/app/lib/api/getSmallProjectData";
@@ -135,6 +135,9 @@ describe("TaskPopup（作成）", () => {
       assigned_user_id: 5,
       task_genre_id: 7,
       number_of_days: 5,
+      // 日付は時刻を付けずに送る（時刻を付けると、UTC との時差で日付がずれる地域がある）
+      start_date: "2024-04-01",
+      deadline_date: "2024-04-05",
     });
     expect(storageCalls).toEqual([
       expect.objectContaining({ bucket: "task_attachments", op: "upload" }),
@@ -148,6 +151,27 @@ describe("TaskPopup（作成）", () => {
   });
 
   // 入力がそろった状態で押す。送信のボタンを兼ねていたら、ここで tasks に送ってしまう
+  it("期間の開始だけ選んで終了を選んでいなければ、何も送らずに知らせて、もう一度押せる", async () => {
+    await renderPopup();
+    fireEvent.change(screen.getByRole("textbox", { name: /タスク名/ }), { target: { value: "API の設計" } });
+    choose(/担当者/, "星");
+    choose(/ジャンル/, "設計");
+    // 期間を選び直して開始だけにすると、欄は「2024/04/01 - 」のように空でなくなり、required を通る
+    const period = screen.getByRole("textbox", { name: /期間/ });
+    fireEvent.click(period);
+    fireEvent.click(within(screen.getByRole("dialog", { name: "日付を選ぶ" })).getAllByRole("option")[10]);
+    fireEvent.keyDown(period, { key: "Escape" });
+    expect(period).not.toHaveValue("");
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "追加する" }));
+    });
+
+    expect(setNotificationValue).toHaveBeenCalledWith({ message: "期間の開始と終了を選んでください。", color: 1 });
+    expect(insertsOf("tasks")).toEqual([]);
+    expect(screen.getByRole("button", { name: "追加する" })).toBeEnabled();
+  });
+
   it("「キャンセル」は、入力がそろっていても送らずに閉じる", async () => {
     await renderPopup();
     fireEvent.change(screen.getByRole("textbox", { name: /タスク名/ }), { target: { value: "途中" } });

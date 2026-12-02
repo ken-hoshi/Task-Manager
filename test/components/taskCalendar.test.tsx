@@ -319,6 +319,8 @@ describe("期間の変更", () => {
       expect(opsOf("task_genre")).toEqual([
         ["update", [{ start_date: ymd(8), deadline_date: ymd(9) }]],
         ["eq", ["id", 7]],
+        // 0件の更新（ほかの人が先に消した）を見分けるため、更新した行を返させる
+        ["select", ["id"]],
       ])
     );
     expect(postMailNotifications).not.toHaveBeenCalled();
@@ -349,6 +351,28 @@ describe("ステータス", () => {
     fireEvent.keyDown(button(/のステータス: /), { key: "Enter" });
     fireEvent.click((await openMenu()).getByRole("menuitemradio", { name: "進行中" }));
     expect(opsOf("tasks")).toEqual([]);
+  });
+
+  it("ほかの人が先にタスクを消していたら（0件の更新）、ステータスの変更を失敗と出す", async () => {
+    setResponses("tasks", { data: [], error: null });
+    render(<TaskCalender {...baseProps()} />);
+    fireEvent.keyDown(button(/のステータス: /), { key: "Enter" });
+    fireEvent.click((await openMenu()).getByRole("menuitemradio", { name: "完了" }));
+    await waitFor(() =>
+      expect(setNotificationValue).toHaveBeenCalledWith({ message: "ステータスを変更できませんでした。", color: 1 })
+    );
+    expect(postMailNotifications).not.toHaveBeenCalled();
+  });
+
+  it("ほかの人が先にタスクを消していたら（0件の更新）、期間の変更を失敗と出す", async () => {
+    setResponses("tasks", { data: [], error: null });
+    render(<TaskCalender {...baseProps()} />);
+    fireEvent.click(button("「画面」の予定の期間を変更"));
+    choosePeriod("「画面」の予定の期間", 3, 5);
+    fireEvent.click(button("保存"));
+    await waitFor(() =>
+      expect(setNotificationValue).toHaveBeenCalledWith({ message: "期間を更新できませんでした。", color: 1 })
+    );
   });
 
   it("変更に失敗したら「ステータスを変更できませんでした。」と出す", async () => {

@@ -113,14 +113,13 @@ describe("ProjectPopup（作成）", () => {
       {
         task_genre_name: "設計",
         small_project_id: 41,
-        start_date: expect.any(Date),
-        deadline_date: expect.any(Date),
+        start_date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+        deadline_date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
       },
     ]);
-    // 押した2日（続きの日）が、どちらも 9:00 に合わせて入る
-    const [{ start_date, deadline_date }] = insertsOf("task_genre")[0] as { start_date: Date; deadline_date: Date }[];
-    expect(start_date.getHours()).toBe(9);
-    expect(deadline_date.getTime() - start_date.getTime()).toBe(24 * 60 * 60 * 1000);
+    // 押した2日（続きの日）が、時刻を付けない日付の文字列で入る（時刻を付けると、UTC との時差で日付がずれる地域がある）
+    const [{ start_date, deadline_date }] = insertsOf("task_genre")[0] as { start_date: string; deadline_date: string }[];
+    expect(Date.parse(deadline_date) - Date.parse(start_date)).toBe(24 * 60 * 60 * 1000);
     expect(storageCalls).toEqual([expect.objectContaining({ bucket: "small_project_attachments", op: "upload" })]);
     expect(insertsOf("small_project_attachments")[0]).toEqual([
       expect.objectContaining({ small_project_id: 41, file_name: "仕様.pdf" }),
@@ -200,6 +199,27 @@ describe("ProjectPopup（作成）", () => {
 
     expect(onClose).toHaveBeenCalled();
     expect(opsOf("projects").some(([op]) => op === "insert")).toBe(false);
+  });
+
+  it("ジャンルの期間の開始だけ選んで終了を選んでいなければ、何も書かずに知らせて、もう一度押せる", async () => {
+    await renderPopup();
+    fireEvent.change(screen.getByRole("textbox", { name: /^プロジェクト名/ }), { target: { value: "検索画面" } });
+    fireEvent.change(screen.getByRole("textbox", { name: /^小プロジェクト名/ }), { target: { value: "一覧" } });
+    chooseMember("星");
+    // 開始だけ選ぶと、欄は空でなくなり、required を通る
+    const period = screen.getByRole("textbox", { name: /ジャンル 1の期間/ });
+    fireEvent.click(period);
+    fireEvent.click(within(screen.getByRole("dialog", { name: "日付を選ぶ" })).getAllByRole("option")[10]);
+    fireEvent.keyDown(period, { key: "Escape" });
+    expect(period).not.toHaveValue("");
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "追加する" }));
+    });
+
+    expect(setNotificationValue).toHaveBeenCalledWith({ message: "ジャンルの期間の開始と終了を選んでください。", color: 1 });
+    expect(insertsOf("projects")).toEqual([]);
+    expect(screen.getByRole("button", { name: "追加する" })).toBeEnabled();
   });
 
   it("メンバーを選ばずに「追加する」を押しても送らない", async () => {
@@ -329,6 +349,25 @@ describe("ProjectPopup（編集）", () => {
     expect(updatesOf("projects")).toContainEqual({ project_name: "検索画面2" });
     expect(updatesOf("small_projects")).toContainEqual({ small_project_name: "一覧2", details: "メモ" });
     expect(setNotificationValue).toHaveBeenCalledWith({ message: "プロジェクトを更新しました。", color: 0 });
+  });
+
+  it("ジャンルの期間を選び直すと、時刻を付けない日付の文字列で更新する", async () => {
+    setEditResponses();
+    await renderPopup(4);
+    choosePeriod(/ジャンル 1の期間/);
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "更新する" }));
+    });
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    const genreUpdates = opsOf("task_genre").filter(([op]) => op === "update").map(([, args]) => args[0]);
+    expect(genreUpdates).toContainEqual(
+      expect.objectContaining({
+        start_date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+        deadline_date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+      })
+    );
   });
 
   // 以前は添付をファイル名だけで探して消していたので、別の小プロジェクトにある同じ名前のファイルも消えた
