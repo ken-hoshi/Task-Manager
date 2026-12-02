@@ -121,7 +121,7 @@ const UserDataEditForm: React.FC<UserDataEditFormProps> = ({
   };
 
   return (
-    <section aria-labelledby="account-user-heading" className="rounded-lg border bg-card p-4">
+    <section aria-labelledby="account-user-heading" className="rounded-xl border bg-card p-4">
       <h2 id="account-user-heading" className="m-0 mb-4 text-base font-semibold">
         名前を編集
       </h2>

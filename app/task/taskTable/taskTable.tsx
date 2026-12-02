@@ -10,7 +10,6 @@ import {
   ChevronRight,
   ListFilter,
   ListTodo,
-  UserRound,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,6 +22,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { EmptyState } from "@/components/empty-state";
 import { cn } from "@/lib/utils";
+import { UserAvatar } from "@/components/user-avatar";
 import AddButton from "@/app/component/addButton/addButton";
 import EditButton from "@/app/component/editButton/editButton";
 import DeleteButton from "@/app/component/deleteButton/deleteButton";
@@ -35,7 +35,7 @@ import { formatDate } from "@/app/lib/formatDateTime";
 import { isDeadlineNear } from "@/app/lib/isDeadlineNear";
 import { postMailNotifications } from "@/app/lib/postMailNotifications";
 import { sortTasks, type TaskSortKey } from "@/app/lib/sortTasks";
-import { isUnfinished, TASK_STATUS_DOT_CLASSES, taskStatusLabel } from "@/app/lib/taskStatus";
+import { isUnfinished, TASK_STATUS_DOT_CLASSES, TASK_STATUS_PILL_CLASSES, DEADLINE_PILL_CLASSES, taskStatusLabel } from "@/app/lib/taskStatus";
 import { useNotificationContext } from "@/app/provider/notificationProvider";
 import { usePageUpdateContext } from "@/app/provider/pageUpdateProvider";
 import { useDisplayWorkspaceIdContext } from "@/app/provider/displayWorkspaceIdProvider";
@@ -227,16 +227,16 @@ const TaskTable: React.FC<TaskTableProps> = ({
   return (
     <section
       aria-labelledby={`task-table-${variant}`}
-      className="overflow-hidden rounded-xl border bg-card text-sm text-card-foreground shadow-xs"
+      className="text-sm"
     >
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4">
+      <header className="flex flex-wrap items-end justify-between gap-3 pb-3">
         <div className="min-w-0">
           <h2
             id={`task-table-${variant}`}
-            className="m-0 flex items-center gap-2 text-base font-semibold"
+            className="m-0 flex items-center gap-2 text-lg font-semibold tracking-tight"
           >
             {title}
-            <span className="rounded-full bg-muted px-2 text-xs font-medium text-muted-foreground">
+            <span className="rounded-full bg-card px-2 text-xs font-medium text-muted-foreground tabular-nums ring-1 ring-border">
               {visibleTasks.length}
             </span>
           </h2>
@@ -276,9 +276,18 @@ const TaskTable: React.FC<TaskTableProps> = ({
           }
         />
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse">
-            <thead className="bg-muted/50 text-xs text-muted-foreground">
+        <div className="overflow-x-auto border-y">
+          <table className="w-full min-w-[48rem] table-fixed border-collapse">
+            {/* 自分のタスクとチームのタスクの表を上下に並べたとき、列の頭がそろうよう幅を決めておく。
+                チームの表は操作の列が無いので、その分を担当者の列に足して合計をそろえる */}
+            <colgroup>
+              <col />
+              <col className="w-32" />
+              <col className="w-36" />
+              <col className={isMine ? "w-40" : "w-64"} />
+              {isMine && <col className="w-24" />}
+            </colgroup>
+            <thead className="text-xs text-muted-foreground">
               <tr>
                 {SORTABLE_COLUMNS.map((column) => (
                   <th
@@ -325,7 +334,7 @@ const TaskTable: React.FC<TaskTableProps> = ({
                   <React.Fragment key={task.id}>
                     <tr
                       className={cn(
-                        "border-t transition-colors hover:bg-muted/40",
+                        "group border-t transition-colors hover:bg-card",
                         isMine &&
                           newItem.id == task.id &&
                           newItem.target == 1 &&
@@ -356,7 +365,7 @@ const TaskTable: React.FC<TaskTableProps> = ({
                             <Button
                               variant="outline"
                               size="sm"
-                              className="gap-2"
+                              className={cn("gap-2 rounded-full", TASK_STATUS_PILL_CLASSES[task.status_id])}
                               aria-label={`「${task.task_name}」のステータス: ${statusName}（変更する）`}
                             >
                               <span
@@ -403,7 +412,7 @@ const TaskTable: React.FC<TaskTableProps> = ({
                           deadlineStatus === 2 && "font-medium text-overdue"
                         )}
                       >
-                        <span className="inline-flex items-center gap-1.5">
+                        <span className={cn("inline-flex items-center gap-1.5", DEADLINE_PILL_CLASSES[deadlineStatus])}>
                           {deadlineStatus === 0 ? (
                             <CalendarDays className="size-4 text-muted-foreground" aria-hidden />
                           ) : (
@@ -415,14 +424,14 @@ const TaskTable: React.FC<TaskTableProps> = ({
                         </span>
                       </td>
                       <td className="px-3 py-2">
-                        <span className="inline-flex items-center gap-1.5">
-                          <UserRound className="size-4 text-muted-foreground" aria-hidden />
-                          {task.users.name}
+                        <span className="flex min-w-0 items-center gap-1.5">
+                          <UserAvatar name={task.users.name} />
+                          <span className="truncate">{task.users.name}</span>
                         </span>
                       </td>
                       {isMine && (
                         <td className="px-3 py-2 pr-5">
-                          <div className="flex justify-end gap-0.5">
+                          <div className="flex justify-end gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 motion-reduce:transition-none [@media(hover:none)]:opacity-100">
                             <EditButton
                               workspaceId={displayWorkspaceId || undefined}
                               taskId={task.id}

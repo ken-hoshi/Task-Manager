@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { Sparkles } from "lucide-react";
 import { useState } from "react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import AiChatArea from "../aiChatArea/aiChatArea";
@@ -12,9 +12,9 @@ const RobotButton = () => {
         <button
           type="button"
           aria-label="AI に質問する"
-          className="relative size-10 rounded-full outline-none transition-transform hover:-translate-y-1 focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-[0_4px_14px_-2px_var(--color-primary)] outline-none transition-transform hover:-translate-y-0.5 focus-visible:ring-3 focus-visible:ring-ring/50 motion-reduce:transition-none"
         >
-          <Image src="/img/robot.png" alt="" fill sizes="40px" className="object-contain" />
+          <Sparkles className="size-5" aria-hidden />
         </button>
       </SheetTrigger>
       {/* Sheet の既定の幅は data-[side=right]: 付きで書かれているので、同じ書き方で上書きする */}

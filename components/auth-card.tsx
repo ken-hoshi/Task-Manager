@@ -4,7 +4,7 @@ import { ListTodo } from "lucide-react";
 export function AuthCard({ children }: { children: React.ReactNode }) {
   return (
     <main className="flex min-h-screen items-center justify-center bg-background p-6 text-base text-foreground">
-      <div className="flex w-full max-w-md flex-col gap-6 rounded-xl border bg-card p-8 shadow-sm">
+      <div className="flex w-full max-w-md flex-col gap-6 rounded-xl border bg-card p-8">
         <div className="flex items-center gap-2 text-base font-semibold">
           <span className="flex size-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
             <ListTodo className="size-4" aria-hidden />

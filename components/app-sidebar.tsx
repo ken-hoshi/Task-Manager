@@ -82,17 +82,31 @@ export function AppSidebar({
   const isTasksCurrent = current?.kind === "tasks";
   const currentProjectId = current?.kind === "project" ? current.id : null;
 
+  // 紺の面の上のボタン。shadcn の ghost はホバーで淡い灰＋黒文字になり紺の上で浮くので、サイドバーの色で上書きする
+  const navItem =
+    "w-full justify-start gap-2 px-2 text-sidebar-foreground focus-visible:border-sidebar-ring focus-visible:ring-sidebar-ring/60 hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground aria-expanded:bg-sidebar-accent/60 aria-expanded:text-sidebar-accent-foreground";
+  const navItemCurrent = "bg-sidebar-accent font-medium text-sidebar-accent-foreground";
+
   return (
     <aside className="flex h-screen w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sm text-sidebar-foreground">
-      <div className="border-b border-sidebar-border p-3">
+      <div className="space-y-4 border-b border-sidebar-border px-3 pt-5 pb-4">
+        <p className="m-0 flex items-center gap-2.5 px-2 text-base font-semibold tracking-tight text-sidebar-accent-foreground">
+          <span className="flex size-7 items-center justify-center rounded-md bg-sidebar-primary text-sidebar-primary-foreground">
+            <ListTodo className="size-4" aria-hidden />
+          </span>
+          Task Manager
+        </p>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="w-full justify-between px-2 font-semibold">
+            <Button
+              variant="ghost"
+              className={cn(navItem, "justify-between bg-sidebar-accent/40 font-semibold")}
+            >
               <span className="truncate">
                 <span className="sr-only">ワークスペースを切り替える: </span>
                 {currentWorkspace?.workspaceName ?? "ワークスペース"}
               </span>
-              <ChevronsUpDown className="size-4 text-muted-foreground" aria-hidden />
+              <ChevronsUpDown className="size-4 text-sidebar-muted-foreground" aria-hidden />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start" className="w-56">
@@ -121,10 +135,7 @@ export function AppSidebar({
       <nav aria-label="メイン" className="flex-1 overflow-y-auto p-3">
         <Button
           variant="ghost"
-          className={cn(
-            "w-full justify-start gap-2 px-2",
-            isTasksCurrent && "bg-sidebar-accent text-sidebar-accent-foreground"
-          )}
+          className={cn(navItem, isTasksCurrent && navItemCurrent)}
           aria-current={isTasksCurrent ? "page" : undefined}
           onClick={onOpenTasks}
         >
@@ -132,11 +143,11 @@ export function AppSidebar({
           タスク
         </Button>
 
-        <p className="mt-5 mb-1 px-2 text-xs font-medium text-muted-foreground">
+        <p className="mt-6 mb-1.5 px-2 text-xs font-medium text-sidebar-muted-foreground">
           プロジェクト
         </p>
         {projects.length === 0 ? (
-          <p className="px-2 py-1.5 text-muted-foreground">
+          <p className="px-2 py-1.5 text-sidebar-muted-foreground">
             プロジェクトはまだありません
           </p>
         ) : (
@@ -146,14 +157,22 @@ export function AppSidebar({
                 <Button
                   variant="ghost"
                   className={cn(
-                    "w-full justify-start gap-2 px-2 font-normal",
-                    project.id === currentProjectId &&
-                      "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
+                    navItem,
+                    "font-normal",
+                    project.id === currentProjectId && navItemCurrent
                   )}
                   aria-current={project.id === currentProjectId ? "page" : undefined}
                   onClick={() => onOpenProject(project.id)}
                 >
-                  <FolderKanban className="size-4 text-muted-foreground" aria-hidden />
+                  <FolderKanban
+                    className={cn(
+                      "size-4",
+                      project.id === currentProjectId
+                        ? "text-sidebar-accent-foreground"
+                        : "text-sidebar-muted-foreground"
+                    )}
+                    aria-hidden
+                  />
                   <span className="truncate">{project.projectName}</span>
                 </Button>
               </li>
@@ -165,7 +184,7 @@ export function AppSidebar({
       <div className="space-y-0.5 border-t border-sidebar-border p-3">
         <Button
           variant="ghost"
-          className="w-full justify-start gap-2 px-2"
+          className={navItem}
           aria-expanded={notificationsOpen}
           aria-controls={notificationsOpen ? notificationsId : undefined}
           onClick={onOpenNotifications}
@@ -186,7 +205,7 @@ export function AppSidebar({
         </Button>
         <Button
           variant="ghost"
-          className="w-full justify-start gap-2 px-2"
+          className={navItem}
           onClick={onOpenAccount}
         >
           <UserRound className="size-4" aria-hidden />
@@ -194,7 +213,7 @@ export function AppSidebar({
         </Button>
         <Button
           variant="ghost"
-          className="w-full justify-start gap-2 px-2 text-muted-foreground"
+          className={cn(navItem, "text-sidebar-muted-foreground")}
           onClick={onLogout}
         >
           <LogOut className="size-4" aria-hidden />

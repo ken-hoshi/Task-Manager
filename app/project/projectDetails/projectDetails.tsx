@@ -206,13 +206,14 @@ const ProjectDetails: React.FC<ProjectDetailsProps> = ({
     <Collapsible open={detailsOpen} onOpenChange={setDetailsOpen} asChild>
       <section
         aria-labelledby="small-project-title"
-        className="overflow-hidden rounded-xl border bg-card text-sm text-card-foreground shadow-xs"
+        className="text-sm"
       >
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3">
+        {/* 小プロジェクトは、プロジェクト名の見出しの下の2段目の見出しとして置く（カードにしない） */}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b pb-4">
           <div className="flex min-w-0 flex-1 items-center gap-2">
             <h2
               id="small-project-title"
-              className="m-0 truncate text-base font-semibold"
+              className="m-0 truncate text-lg font-medium"
             >
               {name}
             </h2>
@@ -246,6 +247,8 @@ const ProjectDetails: React.FC<ProjectDetailsProps> = ({
             )}
           </div>
           <StatusCounts counts={smallProjectStatus} label="タスクの件数" />
+          {/* 状態の件数（表示）と、ここから右の操作を区切る */}
+          <span aria-hidden className="h-5 w-px bg-border" />
           {/* 押されているか（完了か）は aria-pressed と色で伝え、文字と名前は押しても変えない */}
           <Button
             variant={isFinished ? "secondary" : "outline"}
@@ -274,7 +277,7 @@ const ProjectDetails: React.FC<ProjectDetailsProps> = ({
             </Button>
           </CollapsibleTrigger>
         </div>
-        <CollapsibleContent className="border-t">
+        <CollapsibleContent className="mt-4 overflow-hidden rounded-xl border bg-card">
           <SmallProjectDetails
             members={smallProjectMemberListData?.membersDataArray ?? []}
             genres={smallProjectTaskGenreListData?.taskGenreDataArray ?? []}

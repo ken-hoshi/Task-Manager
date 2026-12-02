@@ -336,10 +336,10 @@ const SuspenseProject: React.FC = () => {
           <Loading />
         ) : (
           <div className="relative min-h-full">
-            <div className="space-y-4 px-6 pt-6 pb-24">
+            <div className="mx-auto max-w-[96rem] space-y-5 px-8 pt-8 pb-24">
               {/* 以前はヘッダーにあったプロジェクト名と編集の入口。戻る矢印はサイドバーの「タスク」に任せた */}
               <div className="flex items-center gap-2">
-                <h1 className="m-0 truncate text-xl font-semibold">
+                <h1 className="m-0 truncate text-2xl font-semibold tracking-tight">
                   {projectData.project_name}
                 </h1>
                 <Button
@@ -388,14 +388,17 @@ const SuspenseProject: React.FC = () => {
                       </TabsTrigger>
                     ))}
                   </TabsList>
-                  <div className="flex items-center gap-2">
-                    <Switch
-                      id="filter-my-tasks"
-                      checked={filterMyTasks}
-                      onCheckedChange={handleToggleFilterTask}
-                    />
-                    <Label htmlFor="filter-my-tasks">自分のタスクだけ</Label>
-                  </div>
+                  {/* Wiki にはタスクが無く、押しても何も変わらないので、タスクを見せるタブでだけ出す */}
+                  {tab !== "wiki" && (
+                    <div className="flex items-center gap-2">
+                      <Switch
+                        id="filter-my-tasks"
+                        checked={filterMyTasks}
+                        onCheckedChange={handleToggleFilterTask}
+                      />
+                      <Label htmlFor="filter-my-tasks">自分のタスクだけ</Label>
+                    </div>
+                  )}
                 </div>
 
                 {/* 中身の部品はまだ作り直していない。開いているタブの部品だけを描くのは以前と同じ */}

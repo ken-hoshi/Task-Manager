@@ -149,8 +149,8 @@ const SuspenseAccount: React.FC = () => {
         {loading ? (
           <Loading />
         ) : (
-          <div className="mx-auto w-full max-w-2xl space-y-4 px-6 py-6">
-            <h1 className="text-xl font-semibold">アカウント</h1>
+          <div className="mx-auto w-full max-w-2xl space-y-4 px-8 py-8">
+            <h1 className="text-2xl font-semibold tracking-tight">アカウント</h1>
 
             {switchDisplay.profile && (
               <Profile profileData={profileData} setSwitchDisplay={setSwitchDisplay} />

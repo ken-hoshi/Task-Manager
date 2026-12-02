@@ -20,7 +20,7 @@ import {
   type DragStartEvent,
   type KeyboardCoordinateGetter,
 } from "@dnd-kit/core";
-import { ChevronRight, GripVertical } from "lucide-react";
+import { AlarmClock, ChevronRight, GripVertical } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DetailSection } from "@/components/detail-section";
 import { cn } from "@/lib/utils";
@@ -30,7 +30,13 @@ import DeleteButton from "@/app/component/deleteButton/deleteButton";
 import EditButton from "@/app/component/editButton/editButton";
 import { clientSupabase } from "@/app/lib/supabase/client";
 import { postMailNotifications } from "@/app/lib/postMailNotifications";
-import { TASK_STATUS_DOT_CLASSES, taskStatusLabel } from "@/app/lib/taskStatus";
+import { isDeadlineNear } from "@/app/lib/isDeadlineNear";
+import {
+  DEADLINE_PILL_CLASSES,
+  TASK_STATUS_DOT_CLASSES,
+  taskStatusLabel,
+} from "@/app/lib/taskStatus";
+import { UserAvatar } from "@/components/user-avatar";
 import { useDisplayWorkspaceIdContext } from "@/app/provider/displayWorkspaceIdProvider";
 import { useNotificationContext } from "@/app/provider/notificationProvider";
 import { usePageUpdateContext } from "@/app/provider/pageUpdateProvider";
@@ -137,15 +143,35 @@ const screenReaderInstructions = {
     "Enter か Space で掴みます。左右の矢印キーで列を移り、もう一度 Enter か Space で置きます。Escape か Tab でやめます。",
 };
 
-// カードの中身のうち、掴んでいる間の影にも使う部分
-const CardSummary: React.FC<{ task: BoardTask }> = ({ task }) => (
-  <dl className="m-0 grid grid-cols-[4rem_1fr] gap-y-1 px-3 pb-2.5 text-xs">
-    <dt className="text-muted-foreground">期間</dt>
-    <dd className="m-0 tabular-nums">{periodText(task)}</dd>
-    <dt className="text-muted-foreground">担当者</dt>
-    <dd className="m-0 truncate">{task.users.name}</dd>
-  </dl>
-);
+// カードの中身のうち、掴んでいる間の影にも使う部分。期限切れ・期限が近いは、一覧と同じ札で出す
+const CardSummary: React.FC<{ task: BoardTask }> = ({ task }) => {
+  const deadlineStatus = isDeadlineNear(task.deadline_date, task.status_id);
+  return (
+    <dl className="m-0 grid grid-cols-[4rem_1fr] items-center gap-y-1.5 px-3 pb-2.5 text-xs">
+      <dt className="text-muted-foreground">期間</dt>
+      <dd className="m-0">
+        <span
+          className={cn(
+            "inline-flex items-center gap-1 tabular-nums",
+            DEADLINE_PILL_CLASSES[deadlineStatus],
+            deadlineStatus === 1 && "font-medium text-deadline-near",
+            deadlineStatus === 2 && "font-medium text-overdue"
+          )}
+        >
+          {deadlineStatus !== 0 && <AlarmClock className="size-3.5" aria-hidden />}
+          <span>{periodText(task)}</span>
+          {deadlineStatus === 1 && <span className="sr-only">（期限が近い）</span>}
+          {deadlineStatus === 2 && <span className="sr-only">（期限切れ）</span>}
+        </span>
+      </dd>
+      <dt className="text-muted-foreground">担当者</dt>
+      <dd className="m-0 flex min-w-0 items-center gap-1.5">
+        <UserAvatar name={task.users.name} size="sm" />
+        <span className="truncate">{task.users.name}</span>
+      </dd>
+    </dl>
+  );
+};
 
 const TaskCard: React.FC<{
   userId: number;
@@ -191,7 +217,7 @@ const TaskCard: React.FC<{
       aria-labelledby={nameId}
       onPointerDown={handlePointerDown}
       className={cn(
-        "cursor-grab rounded-lg border bg-card shadow-xs select-none",
+        "group cursor-grab rounded-lg border bg-card transition-colors select-none hover:border-primary/40",
         isDragging && "opacity-40"
       )}
     >
@@ -228,19 +254,22 @@ const TaskCard: React.FC<{
             {task.task_name}
           </span>
         </button>
-        <EditButton
-          workspaceId={displayWorkspaceId || undefined}
-          taskId={task.id}
-          projectId={null}
-          userId={userId}
-          targetName={task.task_name}
-        />
-        <DeleteButton
-          taskId={task.id}
-          projectId={null}
-          userId={userId}
-          targetName={task.task_name}
-        />
+        {/* 編集と削除は、カードに触れたときかフォーカスが入ったときだけ見せる（Tab の順は変わらない） */}
+        <div className="flex shrink-0 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 motion-reduce:transition-none [@media(hover:none)]:opacity-100">
+          <EditButton
+            workspaceId={displayWorkspaceId || undefined}
+            taskId={task.id}
+            projectId={null}
+            userId={userId}
+            targetName={task.task_name}
+          />
+          <DeleteButton
+            taskId={task.id}
+            projectId={null}
+            userId={userId}
+            targetName={task.task_name}
+          />
+        </div>
       </div>
       <CardSummary task={task} />
       {isOpen && (
@@ -284,12 +313,15 @@ const BoardColumn: React.FC<{
       ref={setNodeRef}
       aria-labelledby={titleId}
       className={cn(
-        "flex min-h-96 min-w-0 flex-col rounded-xl border bg-muted/40 transition-colors",
+        "flex min-h-64 min-w-0 flex-col overflow-hidden rounded-xl border bg-secondary/60 pb-2 transition-colors",
         active && "border-dashed border-primary/50",
         isOver && "border-solid border-primary bg-primary/5"
       )}
     >
-      <h3 id={titleId} className="m-0 flex items-center gap-2 px-3 py-2.5 text-sm font-semibold">
+      <h3
+        id={titleId}
+        className="m-0 flex items-center gap-2 px-3 py-2.5 text-sm font-semibold"
+      >
         <span
           className={cn(
             "size-2 rounded-full",
@@ -298,7 +330,7 @@ const BoardColumn: React.FC<{
           aria-hidden
         />
         {label}
-        <span className="rounded-full bg-background px-2 text-xs font-medium text-muted-foreground">
+        <span className="rounded-full bg-card px-2 text-xs font-medium text-muted-foreground tabular-nums">
           {tasks.length}
         </span>
       </h3>

@@ -131,7 +131,7 @@ const markdownComponents: Components = {
       <table
         {...props}
         className={cn(
-          "w-max border-collapse text-xs [&_td]:border [&_td]:px-2 [&_td]:py-1 [&_td]:align-top [&_th]:border [&_th]:bg-muted [&_th]:px-2 [&_th]:py-1 [&_th]:text-left [&_th]:whitespace-nowrap",
+          "w-max border-collapse text-sm [&_td]:border [&_td]:px-3 [&_td]:py-1.5 [&_td]:align-top [&_th]:border [&_th]:bg-muted [&_th]:px-3 [&_th]:py-1.5 [&_th]:text-left [&_th]:whitespace-nowrap",
           className
         )}
       />
@@ -484,14 +484,14 @@ const Wiki: React.FC<WikiProps> = ({
         <div className="space-y-4">
           <section
             aria-labelledby={`${fieldId}-pages`}
-            className="overflow-hidden rounded-xl border bg-card text-sm text-card-foreground shadow-xs"
+            className="border-y text-sm"
           >
             <h3
               id={`${fieldId}-pages`}
-              className="m-0 flex items-center gap-2 border-b px-4 py-2.5 text-sm font-semibold"
+              className="m-0 flex items-center gap-2 border-b px-2 py-2.5 text-sm font-semibold"
             >
               ページ
-              <span className="rounded-full bg-muted px-2 text-xs font-medium text-muted-foreground">
+              <span className="rounded-full bg-card px-2 text-xs font-medium text-muted-foreground tabular-nums ring-1 ring-border">
                 {wikiData.length}
               </span>
             </h3>
@@ -507,7 +507,7 @@ const Wiki: React.FC<WikiProps> = ({
                       disabled={editFormOpen}
                       onClick={() => handleClickWikiPage(index)}
                       className={cn(
-                        "w-full rounded-md px-2.5 py-1.5 text-left break-words outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50",
+                        "w-full rounded-md px-2.5 py-1.5 text-left break-words outline-none hover:bg-card focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50",
                         index === displayWikiNumber && "bg-primary/10 font-medium text-primary hover:bg-primary/10"
                       )}
                     >
@@ -519,7 +519,7 @@ const Wiki: React.FC<WikiProps> = ({
             )}
           </section>
 
-          <Collapsible className="overflow-hidden rounded-xl border bg-card text-sm text-card-foreground shadow-xs">
+          <Collapsible className="border-b text-sm">
             <CollapsibleTrigger className="group flex w-full items-center justify-between px-4 py-2.5 text-left text-sm font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
               Markdown の書き方
               <ChevronDown
@@ -554,7 +554,7 @@ const Wiki: React.FC<WikiProps> = ({
 
         <section
           aria-labelledby={`${fieldId}-title`}
-          className="min-w-0 overflow-hidden rounded-xl border bg-card text-sm text-card-foreground shadow-xs"
+          className="min-w-0 max-w-4xl overflow-hidden rounded-xl border bg-card text-sm text-card-foreground"
         >
           <header className="flex flex-wrap items-center justify-between gap-2 border-b px-5 py-3">
             <h3 id={`${fieldId}-title`} className="m-0 min-w-0 flex-1 text-base font-semibold break-words">
@@ -656,7 +656,7 @@ const Wiki: React.FC<WikiProps> = ({
               </div>
             </form>
           ) : currentPage ? (
-            <div className={cn("px-5 py-4", MARKDOWN_CLASSES)}>
+            <div className={cn("max-w-3xl px-5 py-4", MARKDOWN_CLASSES)}>
               <ReactMarkdown
                 rehypePlugins={[rehypeRaw, [rehypeSanitize, sanitizeSchema]]}
                 remarkPlugins={[remarkGfm]}

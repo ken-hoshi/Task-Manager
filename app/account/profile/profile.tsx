@@ -24,7 +24,7 @@ const ROW_CLASSES = "h-auto w-full justify-start gap-2 rounded-none px-4 py-3 fo
 // 「アカウントを削除」は、ブラウザから管理者用の API を呼んでいて必ず失敗していたので置かない（台帳 決定28）
 const Profile: React.FC<ProfileProps> = ({ profileData, setSwitchDisplay }) => {
   return (
-    <section aria-label="プロフィール" className="overflow-hidden rounded-lg border bg-card">
+    <section aria-label="プロフィール" className="overflow-hidden rounded-xl border bg-card">
       <div className="flex items-center gap-3 p-4">
         <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
           <UserRound className="size-6" aria-hidden />

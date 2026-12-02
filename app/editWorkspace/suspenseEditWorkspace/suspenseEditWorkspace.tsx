@@ -135,8 +135,8 @@ const WorkspaceSettings: React.FC<WorkspaceSettingsProps> = ({
   if (loading) return <Loading />;
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-4 px-6 py-6">
-      <h1 className="text-xl font-semibold">ワークスペースの設定</h1>
+    <div className="mx-auto w-full max-w-3xl space-y-4 px-8 py-8">
+      <h1 className="text-2xl font-semibold tracking-tight">ワークスペースの設定</h1>
 
       <WorkspaceInfoSection
         workspaceData={workspaceData}
@@ -145,7 +145,7 @@ const WorkspaceSettings: React.FC<WorkspaceSettingsProps> = ({
         setActiveForm={setActiveForm}
       />
 
-      <section aria-label="ジャンルとメンバー" className="rounded-lg border bg-card p-4">
+      <section aria-label="ジャンルとメンバー" className="rounded-xl border bg-card p-4">
         <Tabs value={tab} onValueChange={handleTabChange} className="gap-3">
           <TabsList>
             <TabsTrigger value="genre" className="px-3">

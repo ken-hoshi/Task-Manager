@@ -142,7 +142,7 @@ const PasswordEditForm: React.FC<PasswordEditForm> = ({
   };
 
   return (
-    <section aria-labelledby="account-password-heading" className="rounded-lg border bg-card p-4">
+    <section aria-labelledby="account-password-heading" className="rounded-xl border bg-card p-4">
       <h2 id="account-password-heading" className="m-0 mb-4 text-base font-semibold">
         パスワードを編集
       </h2>
