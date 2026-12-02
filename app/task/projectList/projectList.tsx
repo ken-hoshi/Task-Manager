@@ -224,13 +224,16 @@ const ProjectList: React.FC<ProjectListProps> = ({
         ?.taskGenreDataArray ?? [];
     const files = attachedFileDataArray.find((f) => f.id === smallProject.id)?.fileDataArray;
 
+    // 一覧に外枠のカードが無いので、行の下に引っ込めた白い面で包む（タスクの詳細と同じ）
     return (
-      <SmallProjectDetails
-        members={members}
-        genres={genres}
-        details={smallProject.details}
-        attachedFiles={files}
-      />
+      <div className="mx-3 mt-1 mb-3 rounded-lg border bg-card">
+        <SmallProjectDetails
+          members={members}
+          genres={genres}
+          details={smallProject.details}
+          attachedFiles={files}
+        />
+      </div>
     );
   };
 

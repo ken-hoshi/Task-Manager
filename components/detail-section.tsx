@@ -9,8 +9,9 @@ interface DetailSectionProps {
 export function DetailSection({ title, children, level = 3 }: DetailSectionProps) {
   const Heading = level === 4 ? "h4" : "h3";
   return (
-    <section className="space-y-1.5">
-      <Heading className="m-0 text-xs font-medium text-muted-foreground">{title}</Heading>
+    <section className="space-y-2">
+      {/* 見出しは太字にし、灰色の中身（「〜はありません」など）と見分けがつくようにする */}
+      <Heading className="m-0 text-xs font-semibold text-foreground/70">{title}</Heading>
       <div className="text-sm">{children}</div>
     </section>
   );

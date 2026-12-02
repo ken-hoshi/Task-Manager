@@ -30,12 +30,12 @@ const SmallProjectDetails: React.FC<SmallProjectDetailsProps> = ({
   details,
   attachedFiles,
 }) => (
-  <div className="grid gap-5 bg-muted/40 px-6 py-5 md:grid-cols-2">
+  <div className="grid max-w-5xl gap-x-10 gap-y-6 px-6 py-5 md:grid-cols-2">
     <DetailSection title="メンバー">
       {members.length > 0 ? (
         <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
           {members.map((member) => (
-            <li key={member.id} className="rounded-full bg-background px-2.5 py-0.5 text-xs ring-1 ring-border">
+            <li key={member.id} className="rounded-full bg-muted px-2.5 py-0.5 text-xs ring-1 ring-border">
               {member.name}
             </li>
           ))}

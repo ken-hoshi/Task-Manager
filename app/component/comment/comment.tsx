@@ -218,7 +218,7 @@ const Comment: React.FC<CommentProps> = ({ userId, taskId }) => {
                           ref={(el) => {
                             textareaRefs.current[index] = el;
                           }}
-                          className="bg-background"
+                          className="bg-card"
                         />
                         <p id={`comment-edit-hint-${comment.id}`} className="m-0 px-1 pt-1 text-xs text-muted-foreground">
                           欄から離れると保存します
@@ -274,8 +274,8 @@ const Comment: React.FC<CommentProps> = ({ userId, taskId }) => {
           value={sendComment}
           onChange={(e) => setSendComment(e.target.value)}
           required
-          // 背景に写真がある画面（プロジェクト画面）でも読めるよう、白い地を付ける
-          className="max-h-40 bg-background"
+          // 欄の形が地から浮いて見えるよう、白い地を付ける
+          className="max-h-40 bg-card"
         />
         <Button type="submit">送る</Button>
       </form>
