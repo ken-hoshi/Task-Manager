@@ -54,8 +54,10 @@ const TaskDetails: React.FC<TaskDetailsProps> = ({
   const resultForm = useTaskResultForm();
 
   return (
-    <div className="space-y-5 bg-muted/40 px-6 py-5">
-      <div className="grid gap-5 md:grid-cols-2">
+    // 表に外枠のカードが無いので、行の下に引っ込めた白い面にして、詳細の始まりと終わりを地との差で見せる
+    <div className="mx-3 mt-1 mb-3 space-y-5 rounded-lg border bg-card px-6 py-5">
+      {/* 広い画面で左右の欄が離れすぎないよう、中身の幅に上限を付ける */}
+      <div className="grid max-w-5xl gap-x-10 gap-y-6 md:grid-cols-2">
         {showProject && (
           <DetailSection level={headingLevel} title="プロジェクト">
             <p className="m-0">{task.small_projects.projects.project_name}</p>
@@ -98,7 +100,7 @@ const TaskDetails: React.FC<TaskDetailsProps> = ({
                     endDate={resultForm.selectedResultDeadlineDate}
                     selectsRange
                     dateFormat="yyyy/MM/dd"
-                    className="h-8 w-56 rounded-md border bg-background px-2.5 text-sm"
+                    className="h-8 w-56 rounded-md border border-input bg-transparent px-2.5 text-sm"
                     required
                   />
                 </div>
@@ -148,9 +150,11 @@ const TaskDetails: React.FC<TaskDetailsProps> = ({
         </DetailSection>
       </div>
 
-      <DetailSection level={headingLevel} title="コメント">
-        <Comment userId={userId} taskId={task.id} />
-      </DetailSection>
+      <div className="max-w-5xl border-t pt-5">
+        <DetailSection level={headingLevel} title="コメント">
+          <Comment userId={userId} taskId={task.id} />
+        </DetailSection>
+      </div>
     </div>
   );
 };

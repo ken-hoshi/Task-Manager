@@ -215,7 +215,8 @@ const ProjectList: React.FC<ProjectListProps> = ({
   };
 
   // 小プロジェクトの詳細。メンバー・ジャンル・詳細・添付
-  const renderDetails = (smallProject: SmallProject) => {
+  // nested は小プロジェクトの行の下に出すとき。行の字下げ（pl-9）に左の余白を合わせて、どの行の詳細かを見せる
+  const renderDetails = (smallProject: SmallProject, nested = false) => {
     const members =
       smallProjectMemberDataArray.find((m) => m.smallProjectId === smallProject.id)
         ?.membersDataArray ?? [];
@@ -224,13 +225,16 @@ const ProjectList: React.FC<ProjectListProps> = ({
         ?.taskGenreDataArray ?? [];
     const files = attachedFileDataArray.find((f) => f.id === smallProject.id)?.fileDataArray;
 
+    // 一覧に外枠のカードが無いので、行の下に引っ込めた白い面で包む（タスクの詳細と同じ）
     return (
-      <SmallProjectDetails
-        members={members}
-        genres={genres}
-        details={smallProject.details}
-        attachedFiles={files}
-      />
+      <div className={cn("mt-1 mr-3 mb-3 rounded-lg border bg-card", nested ? "ml-9" : "ml-3")}>
+        <SmallProjectDetails
+          members={members}
+          genres={genres}
+          details={smallProject.details}
+          attachedFiles={files}
+        />
+      </div>
     );
   };
 
@@ -326,7 +330,8 @@ const ProjectList: React.FC<ProjectListProps> = ({
                 </div>
 
                 {isOpen && (
-                  <div id={panelId} className="border-t">
+                  // 名前の無い小プロジェクトだけのときは、すぐ下が詳細の白い面なので線を引かない（二重に見えるため）
+                  <div id={panelId} className={cn(!onlyUnnamed && "border-t")}>
                     {onlyUnnamed ? (
                       renderDetails(smallProjects[0])
                     ) : smallProjects.length === 0 ? (
@@ -377,8 +382,8 @@ const ProjectList: React.FC<ProjectListProps> = ({
                                 </Button>
                               </div>
                               {isSmallOpen && (
-                                <div id={detailsId} className="border-t">
-                                  {renderDetails(smallProject)}
+                                <div id={detailsId}>
+                                  {renderDetails(smallProject, true)}
                                 </div>
                               )}
                             </li>
