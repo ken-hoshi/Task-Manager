@@ -38,6 +38,14 @@
   --color-deadline-near: var(--deadline-near);
   --color-deadline-near-soft: var(--deadline-near-soft);
   --color-sidebar-muted-foreground: var(--sidebar-muted-foreground);
+  --color-tag-indigo: var(--tag-indigo);
+  --color-tag-indigo-soft: var(--tag-indigo-soft);
+  --color-tag-violet: var(--tag-violet);
+  --color-tag-violet-soft: var(--tag-violet-soft);
+  --color-tag-pink: var(--tag-pink);
+  --color-tag-pink-soft: var(--tag-pink-soft);
+  --color-tag-teal: var(--tag-teal);
+  --color-tag-teal-soft: var(--tag-teal-soft);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -91,6 +99,18 @@
   --overdue-soft: oklch(0.955 0.03 27);
   --deadline-near: oklch(0.5 0.13 60);
   --deadline-near-soft: oklch(0.96 0.045 80);
+
+  /* 欄の種類を表す色（台帳 決定16）。状態の色（青・緑・赤・琥珀・灰）とは別の色相にし、
+     文字の色は淡い面の上で明暗の差が 4.5:1 以上になる明るさにする。
+     藍＝所属（プロジェクト・ジャンル）、紫＝時間（実績）、桃＝中身（詳細・添付）、青緑＝人（担当・メンバー・コメント） */
+  --tag-indigo: oklch(0.45 0.15 278);
+  --tag-indigo-soft: oklch(0.95 0.03 278);
+  --tag-violet: oklch(0.46 0.17 305);
+  --tag-violet-soft: oklch(0.95 0.035 305);
+  --tag-pink: oklch(0.48 0.16 352);
+  --tag-pink-soft: oklch(0.955 0.03 352);
+  --tag-teal: oklch(0.45 0.08 190);
+  --tag-teal-soft: oklch(0.95 0.035 190);
 
   /* サイドバーは濃い紺の面。文字は白に近い色、見出しは紺に寄せた灰（紺との差 4.5:1 以上） */
   --sidebar: oklch(0.255 0.055 263);

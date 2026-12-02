@@ -1,4 +1,6 @@
-import { DetailSection } from "@/components/detail-section";
+import { FileText, Paperclip, Tag, UsersRound } from "lucide-react";
+import { DetailSection, EmptyValue } from "@/components/detail-section";
+import { UserAvatar } from "@/components/user-avatar";
 import AttachedFileList from "@/app/component/taskDetails/attachedFileList";
 import TaskGenreSummary from "@/app/component/taskDetails/taskGenreSummary";
 import { AttachedFileData } from "@/app/component/taskDetails/types";
@@ -31,20 +33,24 @@ const SmallProjectDetails: React.FC<SmallProjectDetailsProps> = ({
   attachedFiles,
 }) => (
   <div className="grid max-w-5xl gap-x-10 gap-y-6 px-6 py-5 md:grid-cols-2">
-    <DetailSection title="メンバー">
+    <DetailSection title="メンバー" icon={UsersRound} tone="teal">
       {members.length > 0 ? (
         <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
           {members.map((member) => (
-            <li key={member.id} className="rounded-full bg-muted px-2.5 py-0.5 text-xs ring-1 ring-border">
+            <li
+              key={member.id}
+              className="inline-flex items-center gap-1.5 rounded-full bg-tag-teal-soft py-0.5 pr-2.5 pl-0.5 text-xs font-medium text-tag-teal"
+            >
+              <UserAvatar name={member.name} size="sm" />
               {member.name}
             </li>
           ))}
         </ul>
       ) : (
-        <p className="m-0 text-muted-foreground">メンバーはいません</p>
+        <EmptyValue>メンバーはいません</EmptyValue>
       )}
     </DetailSection>
-    <DetailSection title="ジャンル">
+    <DetailSection title="ジャンル" icon={Tag} tone="indigo">
       {genres.length > 0 ? (
         <div className="space-y-4">
           {genres.map((genre) => (
@@ -52,17 +58,17 @@ const SmallProjectDetails: React.FC<SmallProjectDetailsProps> = ({
           ))}
         </div>
       ) : (
-        <p className="m-0 text-muted-foreground">ジャンルはありません</p>
+        <EmptyValue>ジャンルはありません</EmptyValue>
       )}
     </DetailSection>
-    <DetailSection title="詳細">
+    <DetailSection title="詳細" icon={FileText} tone="pink">
       {details ? (
         <p className="m-0 whitespace-pre-wrap">{details}</p>
       ) : (
-        <p className="m-0 text-muted-foreground">詳細はありません</p>
+        <EmptyValue>詳細はありません</EmptyValue>
       )}
     </DetailSection>
-    <DetailSection title="添付ファイル">
+    <DetailSection title="添付ファイル" icon={Paperclip} tone="pink">
       <AttachedFileList fileDataArray={attachedFiles} />
     </DetailSection>
   </div>

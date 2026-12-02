@@ -1,4 +1,5 @@
 import { Download } from "lucide-react";
+import { EmptyValue } from "@/components/detail-section";
 import { AttachedFileData } from "./types";
 
 interface AttachedFileListProps {
@@ -10,7 +11,7 @@ const AttachedFileList: React.FC<AttachedFileListProps> = ({
   fileDataArray,
 }) => {
   if (!fileDataArray || fileDataArray.length === 0) {
-    return <p className="m-0 text-muted-foreground">添付ファイルはありません</p>;
+    return <EmptyValue>添付ファイルはありません</EmptyValue>;
   }
 
   return (

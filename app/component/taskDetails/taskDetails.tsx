@@ -1,9 +1,22 @@
 import { useId } from "react";
 import DatePicker from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
-import { Loader2 } from "lucide-react";
+import {
+  AlarmClock,
+  CalendarDays,
+  ChartColumn,
+  FileText,
+  FolderKanban,
+  Loader2,
+  MessageSquare,
+  Paperclip,
+  Tag,
+} from "lucide-react";
 import Comment from "@/app/component/comment/comment";
-import { DetailSection } from "@/components/detail-section";
+import { DetailSection, EmptyValue } from "@/components/detail-section";
+import { UserAvatar } from "@/components/user-avatar";
+import { cn } from "@/lib/utils";
+import { isDeadlineNear } from "@/app/lib/isDeadlineNear";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -21,6 +34,9 @@ export interface DetailTask {
   start_date: string;
   deadline_date: string;
   details: string | null;
+  // 要点の札の帯に出す。どちらも呼び出し元の行がすでに持っている
+  status_id: number;
+  users: { name: string };
   small_projects: {
     small_project_name: string;
     projects: { project_name: string };
@@ -52,32 +68,56 @@ const TaskDetails: React.FC<TaskDetailsProps> = ({
   const fieldId = useId();
   // 実績の入力欄の値は、詳細ごとに持つ（詳細を2つ開いても、それぞれの値になる）
   const resultForm = useTaskResultForm();
+  // 締切の札の色。一覧と同じ判定（0：まだ先・1：期限が近い・2：期限切れ）
+  const deadlineStatus = isDeadlineNear(task.deadline_date, task.status_id);
 
   return (
     // 表に外枠のカードが無いので、行の下に引っ込めた白い面にして、詳細の始まりと終わりを地との差で見せる
     <div className="mx-3 mt-1 mb-3 space-y-5 rounded-lg border bg-card px-6 py-5">
+      {/* 要点の札の帯。プロジェクト・期間と締切の状態・担当を、色の付いた札で並べる */}
+      <ul aria-label="タスクの要点" className="m-0 flex max-w-5xl list-none flex-wrap gap-2 border-b p-0 pb-4">
+        {showProject && (
+          <li className="inline-flex items-center gap-1.5 rounded-full bg-tag-indigo-soft px-3 py-1 text-xs font-medium text-tag-indigo">
+            <FolderKanban className="size-3.5" aria-hidden />
+            <span className="sr-only">プロジェクト：</span>
+            <span>{task.small_projects.projects.project_name}</span>
+            <span aria-hidden>／</span>
+            <span>{task.small_projects.small_project_name}</span>
+          </li>
+        )}
+        <li
+          className={cn(
+            "inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium tabular-nums",
+            deadlineStatus === 2
+              ? "bg-overdue-soft text-overdue"
+              : deadlineStatus === 1
+                ? "bg-deadline-near-soft text-deadline-near"
+                : "bg-muted text-foreground"
+          )}
+        >
+          {deadlineStatus === 0 ? (
+            <CalendarDays className="size-3.5" aria-hidden />
+          ) : (
+            <AlarmClock className="size-3.5" aria-hidden />
+          )}
+          <span className="sr-only">期間：</span>
+          {formatDate(task.start_date)} 〜 {formatDate(task.deadline_date)}
+          {deadlineStatus === 2 && <span>・期限切れ</span>}
+          {deadlineStatus === 1 && <span>・期限が近い</span>}
+        </li>
+        <li className="inline-flex items-center gap-1.5 rounded-full bg-tag-teal-soft py-0.5 pr-3 pl-0.5 text-xs font-medium text-tag-teal">
+          <UserAvatar name={task.users.name} size="sm" />
+          <span className="sr-only">担当：</span>
+          {task.users.name}
+        </li>
+      </ul>
+
       {/* 広い画面で左右の欄が離れすぎないよう、中身の幅に上限を付ける */}
       <div className="grid max-w-5xl gap-x-10 gap-y-6 md:grid-cols-2">
-        {showProject && (
-          <DetailSection level={headingLevel} title="プロジェクト">
-            <p className="m-0">{task.small_projects.projects.project_name}</p>
-            <p className="m-0 text-muted-foreground">
-              {task.small_projects.small_project_name}
-            </p>
-          </DetailSection>
-        )}
-        <DetailSection level={headingLevel} title="期間">
-          <p className="m-0 tabular-nums">
-            <span>{formatDate(task.start_date)}</span>
-            {" 〜 "}
-            <span>{formatDate(task.deadline_date)}</span>
-          </p>
-        </DetailSection>
-
-        <DetailSection level={headingLevel} title="ジャンル">
+        <DetailSection level={headingLevel} title="ジャンル" icon={Tag} tone="indigo">
           <TaskGenreSummary taskGenre={taskGenre} />
         </DetailSection>
-        <DetailSection level={headingLevel} title="実績">
+        <DetailSection level={headingLevel} title="実績" icon={ChartColumn} tone="violet">
           <div className="space-y-3">
             <TaskResultList
               taskGenre={taskGenre}
@@ -138,20 +178,20 @@ const TaskDetails: React.FC<TaskDetailsProps> = ({
           </div>
         </DetailSection>
 
-        <DetailSection level={headingLevel} title="詳細">
+        <DetailSection level={headingLevel} title="詳細" icon={FileText} tone="pink">
           {task.details ? (
             <p className="m-0 whitespace-pre-wrap">{task.details}</p>
           ) : (
-            <p className="m-0 text-muted-foreground">詳細はありません</p>
+            <EmptyValue>詳細はありません</EmptyValue>
           )}
         </DetailSection>
-        <DetailSection level={headingLevel} title="添付ファイル">
+        <DetailSection level={headingLevel} title="添付ファイル" icon={Paperclip} tone="pink">
           <AttachedFileList fileDataArray={attachedFiles} />
         </DetailSection>
       </div>
 
       <div className="max-w-5xl border-t pt-5">
-        <DetailSection level={headingLevel} title="コメント">
+        <DetailSection level={headingLevel} title="コメント" icon={MessageSquare} tone="teal">
           <Comment userId={userId} taskId={task.id} />
         </DetailSection>
       </div>
