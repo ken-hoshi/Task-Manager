@@ -1,8 +1,7 @@
 import React, { useState, useRef } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
-import Image from "next/image";
-import { Loader2 } from "lucide-react";
+import { Loader2, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
@@ -150,9 +149,9 @@ const AiChatArea: React.FC = () => {
               className={cn("flex items-start gap-2", isUserMessage && "justify-end")}
             >
               {!isUserMessage && (
-                <div className="relative mt-0.5 size-7 shrink-0">
-                  <Image src="/img/robot.png" alt="" fill sizes="28px" className="object-contain" />
-                </div>
+                <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                  <Sparkles className="size-3.5" aria-hidden />
+                </span>
               )}
               {/* min-w-0 と折り返しで、長い文や URL も吹き出しの中に収める（決定21） */}
               <div

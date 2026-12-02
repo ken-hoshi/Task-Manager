@@ -126,7 +126,7 @@ const WorkspaceInfoSection: React.FC<WorkspaceInfoSectionProps> = ({
   };
 
   return (
-    <section aria-labelledby="workspace-info-heading" className="rounded-lg border bg-card">
+    <section aria-labelledby="workspace-info-heading" className="rounded-xl border bg-card">
       <h2 id="workspace-info-heading" className="m-0 border-b px-4 py-3 text-sm font-semibold">
         基本情報
       </h2>

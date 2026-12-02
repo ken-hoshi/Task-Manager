@@ -12,6 +12,27 @@ export const TASK_STATUS_DOT_CLASSES: Record<number, string> = {
   3: "bg-status-done",
 };
 
+// 状態ごとの淡い面だけ（状態の件数の札に使う）
+export const TASK_STATUS_SOFT_CLASSES: Record<number, string> = {
+  1: "bg-status-todo-soft",
+  2: "bg-status-doing-soft",
+  3: "bg-status-done-soft",
+};
+
+// ステータスの札（淡い面＋状態の色の文字）。ステータスを変えるボタンの見た目に使う（台帳 決定16）
+export const TASK_STATUS_PILL_CLASSES: Record<number, string> = {
+  1: "border-transparent bg-status-todo-soft text-muted-foreground hover:bg-status-todo-soft/70 hover:text-foreground",
+  2: "border-transparent bg-status-doing-soft text-status-doing-fg hover:bg-status-doing-soft/70 hover:text-status-doing-fg",
+  3: "border-transparent bg-status-done-soft text-status-done hover:bg-status-done-soft/70 hover:text-status-done",
+};
+
+// 期限の札。isDeadlineNear の値（0：まだ先・1：期限が近い・2：期限切れ）ごとの淡い面
+export const DEADLINE_PILL_CLASSES: Record<number, string> = {
+  0: "",
+  1: "-my-0.5 rounded-full bg-deadline-near-soft px-2 py-0.5",
+  2: "-my-0.5 rounded-full bg-overdue-soft px-2 py-0.5",
+};
+
 // id に対応する日本語名。知らない id のときは DB の名前をそのまま出す
 export const taskStatusLabel = (statusId: number, dbName?: string) =>
   TASK_STATUS_LABELS[statusId] ?? dbName ?? "";

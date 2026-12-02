@@ -44,7 +44,7 @@ const Form: React.FC = () => {
   // 左にイラスト、右にログインの欄。イラストは入口だけに使う（台帳 決定12。本人が2通りを見比べて選んだ）
   return (
     <main className="flex min-h-screen items-center justify-center bg-background p-6 text-base text-foreground">
-      <div className="grid w-full max-w-4xl overflow-hidden rounded-xl border bg-card shadow-sm md:grid-cols-2">
+      <div className="grid w-full max-w-4xl overflow-hidden rounded-xl border bg-card md:grid-cols-2">
         <div className="relative hidden md:block">
           <Image
             src="/img/background-image3.jpeg"

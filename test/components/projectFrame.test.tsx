@@ -153,6 +153,15 @@ describe("タブと「自分のタスクだけ」", () => {
     expect(screen.getByText(/自分だけ:true/)).toBeInTheDocument();
     expect(requestRefresh).toHaveBeenCalled();
   });
+
+  test("Wiki のタブでは「自分のタスクだけ」を出さず、タスクのタブに戻ると出す", async () => {
+    await renderPage();
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Wiki" }));
+    expect(screen.queryByRole("switch", { name: "自分のタスクだけ" })).not.toBeInTheDocument();
+
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "ボード" }));
+    expect(screen.getByRole("switch", { name: "自分のタスクだけ" })).toBeInTheDocument();
+  });
 });
 
 describe("小プロジェクトの帯", () => {

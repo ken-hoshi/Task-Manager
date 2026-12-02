@@ -300,8 +300,8 @@ const Task: React.FC = () => {
         <Loading />
       ) : (
         <div className="relative min-h-full">
-          <h1 className="sr-only">タスク</h1>
-          <div className="mx-auto max-w-6xl space-y-6 px-6 pt-6 pb-24">
+          <div className="mx-auto max-w-[96rem] space-y-10 px-8 pt-8 pb-24">
+              <h1 className="text-2xl font-semibold tracking-tight">タスク</h1>
               <ProjectList
                 projectDataArray={projectDataArray}
                 smallProjectDataArray={smallProjectDataArray}

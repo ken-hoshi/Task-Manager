@@ -11,7 +11,6 @@ import {
   ChevronRight,
   Pencil,
   Plus,
-  UserRound,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,12 +25,13 @@ import { Label } from "@/components/ui/label";
 import { DateRangeField } from "@/components/date-range-field";
 import { EmptyState } from "@/components/empty-state";
 import { cn } from "@/lib/utils";
+import { UserAvatar } from "@/components/user-avatar";
 import TaskPopup from "@/app/component/taskPopup/taskPopup";
 import { clientSupabase } from "@/app/lib/supabase/client";
 import { formatDate } from "@/app/lib/formatDateTime";
 import { isDeadlineNear } from "@/app/lib/isDeadlineNear";
 import { postMailNotifications } from "@/app/lib/postMailNotifications";
-import { TASK_STATUS_DOT_CLASSES, taskStatusLabel } from "@/app/lib/taskStatus";
+import { TASK_STATUS_DOT_CLASSES, TASK_STATUS_PILL_CLASSES, DEADLINE_PILL_CLASSES, taskStatusLabel } from "@/app/lib/taskStatus";
 import { useDisplayWorkspaceIdContext } from "@/app/provider/displayWorkspaceIdProvider";
 import { useNotificationContext } from "@/app/provider/notificationProvider";
 import { usePageUpdateContext } from "@/app/provider/pageUpdateProvider";
@@ -100,11 +100,15 @@ interface TaskCalenderProps {
   statusData: StatusProps[];
 }
 
+// 表の日付は年を省く（年は月の見出し「2026年12月」で分かる。幅を詰めて、ガントの日数を多く見せる）
+const shortDate = (date: string) => formatDate(date).replace(/^\d{4}\//, "");
+
 // 帯の色。凡例と表で同じものを使う
 const BAR_CLASSES: Record<Target, string> = {
   [Target.taskGenre]: "bg-primary/30",
   [Target.task]: "bg-primary",
-  [Target.taskResult]: "bg-status-done",
+  // 実績は完了の緑を使わない（緑は「完了」の合図にだけ使う）
+  [Target.taskResult]: "bg-foreground/45",
 };
 
 const LEGEND: { target: Target; label: string }[] = [
@@ -629,6 +633,8 @@ const TaskCalender: React.FC<TaskCalenderProps> = ({
       id={editButtonId(target, id)}
       variant="ghost"
       size="icon-sm"
+      // 一覧・ボードと同じく、行に触れたときかフォーカスが入ったときだけ見せる。編集中の行では出したままにする
+      className="opacity-0 transition-opacity group-hover/row:opacity-100 group-focus-within/row:opacity-100 aria-expanded:opacity-100 motion-reduce:transition-none [@media(hover:none)]:opacity-100"
       aria-label={label}
       aria-expanded={editingId === id}
       aria-controls={editingId === id ? editorRowId(target, id) : undefined}
@@ -693,8 +699,8 @@ const TaskCalender: React.FC<TaskCalenderProps> = ({
     const statusName = taskStatusLabel(task.status_id, task.task_status?.status);
     return (
       <React.Fragment key={task.id}>
-        <tr className="border-t">
-          <th scope="row" className="sticky left-0 z-10 max-w-56 truncate bg-card px-3 py-1.5 text-left font-medium">
+        <tr className="group/row border-t">
+          <th scope="row" className="sticky left-0 z-10 max-w-48 truncate bg-card px-3 py-1.5 text-left font-medium">
             {task.task_name}
           </th>
           {/* ボタンは行の見出しの外に置く（中に置くと、マスへ移るたびにボタンの名前まで読み上げる） */}
@@ -704,7 +710,7 @@ const TaskCalender: React.FC<TaskCalenderProps> = ({
                   <Button
                     variant="outline"
                     size="xs"
-                    className="shrink-0 gap-1.5"
+                    className={cn("shrink-0 gap-1.5 rounded-full", TASK_STATUS_PILL_CLASSES[task.status_id])}
                     aria-label={`「${task.task_name}」のステータス: ${statusName}（変更する）`}
                   >
                     <span
@@ -744,7 +750,7 @@ const TaskCalender: React.FC<TaskCalenderProps> = ({
                 </DropdownMenuContent>
               </DropdownMenu>
           </td>
-          <td className="px-2 py-1.5 whitespace-nowrap tabular-nums">{formatDate(task.start_date)}</td>
+          <td className="px-2 py-1.5 whitespace-nowrap tabular-nums">{shortDate(task.start_date)}</td>
           <td
             className={cn(
               "px-2 py-1.5 whitespace-nowrap tabular-nums",
@@ -752,9 +758,9 @@ const TaskCalender: React.FC<TaskCalenderProps> = ({
               deadlineStatus === 2 && "font-medium text-overdue"
             )}
           >
-            <span className="inline-flex items-center gap-1">
+            <span className={cn("inline-flex items-center gap-1", DEADLINE_PILL_CLASSES[deadlineStatus])}>
               {deadlineStatus !== 0 && <AlarmClock className="size-3.5" aria-hidden />}
-              {formatDate(task.deadline_date)}
+              {shortDate(task.deadline_date)}
               {deadlineStatus === 1 && <span className="sr-only">（期限が近い）</span>}
               {deadlineStatus === 2 && <span className="sr-only">（期限切れ）</span>}
             </span>
@@ -776,20 +782,28 @@ const TaskCalender: React.FC<TaskCalenderProps> = ({
             updateTaskEndDate
           )}
 
-        <tr className="text-muted-foreground">
+        <tr className="group/row text-muted-foreground">
           <th scope="row" className="sticky left-0 z-10 bg-card py-1.5 pr-3 pl-6 text-left font-normal">
             <span className="inline-flex items-center gap-1.5">
-              <UserRound className="size-3.5" aria-hidden />
+              <UserAvatar name={task.users.name} size="sm" />
               <span className="sr-only">実績：</span>
               {task.users.name}
             </span>
           </th>
-          <td />
-          <td className="px-2 py-1.5 whitespace-nowrap tabular-nums">
-            {task.result_start_date && formatDate(task.result_start_date)}
+          {/* 読み上げは行の見出しの「実績：」で伝えるので、見た目の印だけにする */}
+          <td className="px-2 py-1.5">
+            <span
+              aria-hidden
+              className="rounded-full px-2 py-0.5 text-[0.6875rem] font-medium text-muted-foreground ring-1 ring-border"
+            >
+              実績
+            </span>
           </td>
           <td className="px-2 py-1.5 whitespace-nowrap tabular-nums">
-            {task.result_deadline_date && formatDate(task.result_deadline_date)}
+            {task.result_start_date && shortDate(task.result_start_date)}
+          </td>
+          <td className="px-2 py-1.5 whitespace-nowrap tabular-nums">
+            {task.result_deadline_date && shortDate(task.result_deadline_date)}
           </td>
           <td className="px-2 py-1.5 text-right whitespace-nowrap tabular-nums">
             {task.number_of_result_days &&
@@ -837,7 +851,7 @@ const TaskCalender: React.FC<TaskCalenderProps> = ({
       )}
       <section
         aria-labelledby="project-calendar-month"
-        className="overflow-hidden rounded-xl border bg-card text-sm text-card-foreground shadow-xs"
+        className="overflow-hidden rounded-xl border bg-card text-sm text-card-foreground"
       >
         <header className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-3">
           <div className="flex items-center gap-2">
@@ -885,7 +899,7 @@ const TaskCalender: React.FC<TaskCalenderProps> = ({
             <table className="border-collapse text-xs">
               <thead className="bg-muted/50 text-muted-foreground">
                 <tr>
-                  <th scope="col" className="sticky left-0 z-20 w-56 min-w-56 bg-muted px-3 py-2 text-left font-medium">
+                  <th scope="col" className="sticky left-0 z-20 w-48 min-w-48 bg-muted px-3 py-2 text-left font-medium">
                     名前
                   </th>
                   <th scope="col" className="min-w-24 px-2 py-2 text-left font-medium">
@@ -936,8 +950,8 @@ const TaskCalender: React.FC<TaskCalenderProps> = ({
               <tbody>
                 {smallProjectTaskGenre?.map((taskGenre) => (
                   <React.Fragment key={taskGenre.taskGenreId}>
-                    <tr className="border-t bg-muted/40 font-medium">
-                      <th scope="row" className="sticky left-0 z-10 max-w-56 truncate bg-muted px-3 py-1.5 text-left">
+                    <tr className="group/row border-t bg-muted/40 font-medium">
+                      <th scope="row" className="sticky left-0 z-10 max-w-48 truncate bg-muted px-3 py-1.5 text-left">
                         {taskGenre.taskGenreName}
                       </th>
                       <td className="px-2 py-1">
@@ -951,8 +965,8 @@ const TaskCalender: React.FC<TaskCalenderProps> = ({
                           追加
                         </Button>
                       </td>
-                      <td className="px-2 py-1.5 whitespace-nowrap tabular-nums">{formatDate(taskGenre.startDate)}</td>
-                      <td className="px-2 py-1.5 whitespace-nowrap tabular-nums">{formatDate(taskGenre.deadlineDate)}</td>
+                      <td className="px-2 py-1.5 whitespace-nowrap tabular-nums">{shortDate(taskGenre.startDate)}</td>
+                      <td className="px-2 py-1.5 whitespace-nowrap tabular-nums">{shortDate(taskGenre.deadlineDate)}</td>
                       <td className="px-2 py-1.5 text-right whitespace-nowrap tabular-nums">
                         {(taskGenre.numberOfPersons ?? 0).toFixed(1) +
                           " / " +
@@ -986,7 +1000,7 @@ const TaskCalender: React.FC<TaskCalenderProps> = ({
                 ))}
                 {tasksWithoutGenre.length > 0 && (
                   <>
-                    <tr className="border-t bg-muted/40 font-medium">
+                    <tr className="group/row border-t bg-muted/40 font-medium">
                       <th scope="row" className="sticky left-0 z-10 bg-muted px-3 py-1.5 text-left">
                         ジャンルなし
                       </th>

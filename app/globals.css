@@ -29,8 +29,15 @@
   --color-status-todo: var(--status-todo);
   --color-status-doing: var(--status-doing);
   --color-status-done: var(--status-done);
+  --color-status-todo-soft: var(--status-todo-soft);
+  --color-status-doing-soft: var(--status-doing-soft);
+  --color-status-doing-fg: var(--status-doing-fg);
+  --color-status-done-soft: var(--status-done-soft);
   --color-overdue: var(--overdue);
+  --color-overdue-soft: var(--overdue-soft);
   --color-deadline-near: var(--deadline-near);
+  --color-deadline-near-soft: var(--deadline-near-soft);
+  --color-sidebar-muted-foreground: var(--sidebar-muted-foreground);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-primary: var(--sidebar-primary);
@@ -45,45 +52,56 @@
   --radius-xl: calc(var(--radius) * 1.4);
 }
 
-/* 色はここだけで決める。地は白と灰色、差し色の青は --primary の1つだけ（台帳 決定5・16） */
+/* 色はここだけで決める（台帳 決定3・5・16）。
+   枠（サイドバー）は濃い紺、作業の地は青みのある淡い灰、カードは白。差し色の青は --primary の1つだけ。
+   無彩色だけで組むと面の区別がつかないので、灰色はすべて青（色相 255〜263）に少し寄せる */
 :root {
   --radius: 0.5rem;
   --primary: oklch(0.55 0.19 258);
   --primary-foreground: oklch(0.985 0 0);
 
-  --background: oklch(0.985 0 0);
-  --foreground: oklch(0.2 0 0);
+  --background: oklch(0.968 0.008 255);
+  --foreground: oklch(0.22 0.02 262);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.2 0 0);
+  --card-foreground: oklch(0.22 0.02 262);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.2 0 0);
-  --secondary: oklch(0.96 0 0);
-  --secondary-foreground: oklch(0.25 0 0);
-  --muted: oklch(0.96 0 0);
-  --muted-foreground: oklch(0.52 0 0);
-  --accent: oklch(0.95 0 0);
-  --accent-foreground: oklch(0.25 0 0);
-  --destructive: oklch(0.58 0.22 27);
-  --border: oklch(0.91 0 0);
-  --input: oklch(0.91 0 0);
+  --popover-foreground: oklch(0.22 0.02 262);
+  --secondary: oklch(0.955 0.01 255);
+  --secondary-foreground: oklch(0.27 0.02 262);
+  --muted: oklch(0.955 0.01 255);
+  --muted-foreground: oklch(0.5 0.02 258);
+  --accent: oklch(0.945 0.016 255);
+  --accent-foreground: oklch(0.25 0.03 262);
+  --destructive: oklch(0.55 0.21 27);
+  --border: oklch(0.905 0.013 255);
+  --input: oklch(0.88 0.015 255);
   --ring: var(--primary);
 
   /* 状態を示す色。未着手・進行中・完了と、期限切れ・期限が近い（2日以内）。
-     文字にも使うので、白地との明暗の差が 4.5:1 以上になる明るさにする */
-  --deadline-near: oklch(0.52 0.14 55);
-  --status-todo: oklch(0.6 0 0);
+     文字の色は、白地と淡い面（*-soft）の両方で明暗の差が 4.5:1 以上になる明るさにする。
+     淡い面は札（ステータス・期限）の地に使う */
+  --status-todo: oklch(0.62 0.02 258);
+  --status-todo-soft: oklch(0.94 0.012 258);
   --status-doing: var(--primary);
-  --status-done: oklch(0.5 0.13 150);
-  --overdue: oklch(0.58 0.22 27);
+  --status-doing-fg: oklch(0.47 0.17 260);
+  --status-doing-soft: oklch(0.94 0.035 258);
+  --status-done: oklch(0.48 0.12 152);
+  --status-done-soft: oklch(0.95 0.04 152);
+  --overdue: oklch(0.52 0.2 27);
+  --overdue-soft: oklch(0.955 0.03 27);
+  --deadline-near: oklch(0.5 0.13 60);
+  --deadline-near-soft: oklch(0.96 0.045 80);
 
-  --sidebar: oklch(0.97 0 0);
-  --sidebar-foreground: oklch(0.25 0 0);
+  /* サイドバーは濃い紺の面。文字は白に近い色、見出しは紺に寄せた灰（紺との差 4.5:1 以上） */
+  --sidebar: oklch(0.255 0.055 263);
+  --sidebar-foreground: oklch(0.93 0.012 255);
+  --sidebar-muted-foreground: oklch(0.73 0.03 258);
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-accent: oklch(0.93 0 0);
-  --sidebar-accent-foreground: oklch(0.2 0 0);
-  --sidebar-border: oklch(0.91 0 0);
-  --sidebar-ring: var(--primary);
+  --sidebar-accent: oklch(0.34 0.07 263);
+  --sidebar-accent-foreground: oklch(0.99 0 0);
+  --sidebar-border: oklch(0.33 0.045 263);
+  --sidebar-ring: oklch(0.72 0.13 258);
 }
 
 @layer base {
@@ -105,4 +123,15 @@ body {
   font-family: var(--font-sans);
   background-color: var(--background);
   color: var(--foreground);
+}
+
+/* ブラウザが描く部分（選択・入力の点滅・チェックの色）も、差し色にそろえる */
+::selection {
+  background-color: var(--status-doing-soft);
+  color: var(--foreground);
+}
+
+:root {
+  accent-color: var(--primary);
+  caret-color: var(--primary);
 }

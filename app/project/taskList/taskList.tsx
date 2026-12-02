@@ -10,7 +10,6 @@ import {
   CalendarDays,
   ChevronRight,
   ListTodo,
-  UserRound,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,6 +22,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { EmptyState } from "@/components/empty-state";
 import { cn } from "@/lib/utils";
+import { UserAvatar } from "@/components/user-avatar";
 import AddButton from "@/app/component/addButton/addButton";
 import DeleteButton from "@/app/component/deleteButton/deleteButton";
 import EditButton from "@/app/component/editButton/editButton";
@@ -33,7 +33,7 @@ import { formatDate } from "@/app/lib/formatDateTime";
 import { isDeadlineNear } from "@/app/lib/isDeadlineNear";
 import { postMailNotifications } from "@/app/lib/postMailNotifications";
 import { sortTasks, type TaskSortKey } from "@/app/lib/sortTasks";
-import { TASK_STATUS_DOT_CLASSES, taskStatusLabel } from "@/app/lib/taskStatus";
+import { TASK_STATUS_DOT_CLASSES, TASK_STATUS_PILL_CLASSES, DEADLINE_PILL_CLASSES, taskStatusLabel } from "@/app/lib/taskStatus";
 import { useDisplayWorkspaceIdContext } from "@/app/provider/displayWorkspaceIdProvider";
 import { useFlashDisplayContext } from "@/app/provider/flashDisplayProvider";
 import { useNotificationContext } from "@/app/provider/notificationProvider";
@@ -338,9 +338,9 @@ const TaskList: React.FC<TaskListProps> = ({
     return (
       <section
         aria-labelledby="project-task-list-empty"
-        className="overflow-hidden rounded-xl border bg-card text-sm text-card-foreground shadow-xs"
+        className="text-sm"
       >
-        <header className="flex items-center justify-between gap-3 border-b px-5 py-3">
+        <header className="flex items-end justify-between gap-3 pb-2.5">
           <h3 id="project-task-list-empty" className="m-0 text-base font-semibold">
             タスク
           </h3>
@@ -356,7 +356,7 @@ const TaskList: React.FC<TaskListProps> = ({
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-8">
       {tasksDividedByTaskGenreId.map((group) => {
         const key = genreKey(group.taskGenreId);
         const sort = sortStates[key] ?? INITIAL_SORT;
@@ -386,12 +386,12 @@ const TaskList: React.FC<TaskListProps> = ({
           <section
             key={key}
             aria-labelledby={titleId}
-            className="overflow-hidden rounded-xl border bg-card text-sm text-card-foreground shadow-xs"
+            className="text-sm"
           >
-            <header className="flex items-center justify-between gap-3 border-b px-5 py-3">
+            <header className="flex items-end justify-between gap-3 pb-2.5">
               <h3 id={titleId} className="m-0 flex items-center gap-2 text-base font-semibold">
                 {genreName}
-                <span className="rounded-full bg-muted px-2 text-xs font-medium text-muted-foreground">
+                <span className="rounded-full bg-card px-2 text-xs font-medium text-muted-foreground tabular-nums ring-1 ring-border">
                   {tasks.length}
                 </span>
               </h3>
@@ -405,9 +405,19 @@ const TaskList: React.FC<TaskListProps> = ({
                 description={emptyDescription(true)}
               />
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full border-collapse">
-                  <thead className="bg-muted/50 text-xs text-muted-foreground">
+              <div className="overflow-x-auto border-y">
+                <table className="w-full min-w-[60rem] table-fixed border-collapse">
+                  {/* ジャンルごとの表を上下に並べたとき、列の頭がそろうよう幅を決めておく */}
+                  <colgroup>
+                    <col />
+                    <col className="w-32" />
+                    <col className="w-36" />
+                    <col className="w-36" />
+                    <col className="w-20" />
+                    <col className="w-40" />
+                    <col className="w-24" />
+                  </colgroup>
+                  <thead className="text-xs text-muted-foreground">
                     <tr>
                       {COLUMNS.map((column) => (
                         <th
@@ -442,7 +452,7 @@ const TaskList: React.FC<TaskListProps> = ({
                         <React.Fragment key={task.id}>
                           <tr
                             className={cn(
-                              "border-t transition-colors hover:bg-muted/40",
+                              "group border-t transition-colors hover:bg-card",
                               newItem.id == task.id &&
                                 newItem.target == 1 &&
                                 "bg-primary/10 motion-safe:animate-pulse"
@@ -472,7 +482,7 @@ const TaskList: React.FC<TaskListProps> = ({
                                   <Button
                                     variant="outline"
                                     size="sm"
-                                    className="gap-2"
+                                    className={cn("gap-2 rounded-full", TASK_STATUS_PILL_CLASSES[task.status_id])}
                                     aria-label={`「${task.task_name}」のステータス: ${statusName}（変更する）`}
                                   >
                                     <span
@@ -525,7 +535,7 @@ const TaskList: React.FC<TaskListProps> = ({
                                 deadlineStatus === 2 && "font-medium text-overdue"
                               )}
                             >
-                              <span className="inline-flex items-center gap-1.5">
+                              <span className={cn("inline-flex items-center gap-1.5", DEADLINE_PILL_CLASSES[deadlineStatus])}>
                                 {deadlineStatus === 0 ? (
                                   <CalendarDays className="size-4 text-muted-foreground" aria-hidden />
                                 ) : (
@@ -540,13 +550,13 @@ const TaskList: React.FC<TaskListProps> = ({
                               {task.number_of_days.toFixed(1)}
                             </td>
                             <td className="px-3 py-2">
-                              <span className="inline-flex items-center gap-1.5">
-                                <UserRound className="size-4 text-muted-foreground" aria-hidden />
-                                {task.users.name}
+                              <span className="flex min-w-0 items-center gap-1.5">
+                                <UserAvatar name={task.users.name} />
+                                <span className="truncate">{task.users.name}</span>
                               </span>
                             </td>
                             <td className="px-3 py-2 pr-5">
-                              <div className="flex justify-end gap-0.5">
+                              <div className="flex justify-end gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 motion-reduce:transition-none [@media(hover:none)]:opacity-100">
                                 <EditButton
                                   workspaceId={displayWorkspaceId || undefined}
                                   taskId={task.id}
