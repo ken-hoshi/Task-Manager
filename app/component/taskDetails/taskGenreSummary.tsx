@@ -1,3 +1,4 @@
+import { EmptyValue } from "@/components/detail-section";
 import { formatDate } from "@/app/lib/formatDateTime";
 import { TaskGenreDetail } from "./types";
 
@@ -10,7 +11,7 @@ interface TaskGenreSummaryProps {
 // 表（table）にしないのは、まだ作り直していないプロジェクト画面の一覧の CSS が、中の table 全体に効いてしまうため
 const TaskGenreSummary: React.FC<TaskGenreSummaryProps> = ({ taskGenre }) => {
   if (!taskGenre || !taskGenre.taskGenreId) {
-    return <p className="m-0 text-muted-foreground">ジャンルはありません</p>;
+    return <EmptyValue>ジャンルはありません</EmptyValue>;
   }
 
   const days = taskGenre.numberOfDays ?? 0;

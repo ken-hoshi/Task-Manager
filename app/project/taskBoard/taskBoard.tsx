@@ -20,9 +20,9 @@ import {
   type DragStartEvent,
   type KeyboardCoordinateGetter,
 } from "@dnd-kit/core";
-import { AlarmClock, ChevronRight, GripVertical } from "lucide-react";
+import { AlarmClock, ChevronRight, FileText, GripVertical, Paperclip } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { DetailSection } from "@/components/detail-section";
+import { DetailSection, EmptyValue } from "@/components/detail-section";
 import { cn } from "@/lib/utils";
 import AttachedFileList from "@/app/component/taskDetails/attachedFileList";
 import { AttachedFileData } from "@/app/component/taskDetails/types";
@@ -276,16 +276,16 @@ const TaskCard: React.FC<{
         <div
           id={detailsId}
           data-no-drag
-          className="cursor-auto space-y-3 border-t bg-muted/40 px-3 py-2.5 select-text"
+          className="cursor-auto space-y-3 border-t bg-muted/40 px-3 py-3 select-text"
         >
-          <DetailSection level={4} title="詳細">
+          <DetailSection level={4} title="詳細" icon={FileText} tone="pink">
             {task.details ? (
               <p className="m-0 whitespace-pre-wrap">{task.details}</p>
             ) : (
-              <p className="m-0 text-muted-foreground">詳細はありません</p>
+              <EmptyValue>詳細はありません</EmptyValue>
             )}
           </DetailSection>
-          <DetailSection level={4} title="添付ファイル">
+          <DetailSection level={4} title="添付ファイル" icon={Paperclip} tone="pink">
             <AttachedFileList fileDataArray={attachedFiles} />
           </DetailSection>
         </div>
