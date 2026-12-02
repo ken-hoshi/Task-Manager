@@ -450,7 +450,8 @@ const TaskTable: React.FC<TaskTableProps> = ({
                       )}
                     </tr>
                     {isOpen && (
-                      <tr id={detailsId} className="border-t">
+                      // 詳細の白い面が区切りを兼ねるので、行の上の線は引かない（線が二重に見えるため）
+                      <tr id={detailsId}>
                         <td colSpan={columnCount} className="p-0">
                           <TaskDetails
                             task={task}

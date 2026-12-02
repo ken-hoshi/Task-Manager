@@ -274,8 +274,7 @@ const Comment: React.FC<CommentProps> = ({ userId, taskId }) => {
           value={sendComment}
           onChange={(e) => setSendComment(e.target.value)}
           required
-          // 欄の形が地から浮いて見えるよう、白い地を付ける
-          className="max-h-40 bg-card"
+          className="max-h-40"
         />
         <Button type="submit">送る</Button>
       </form>

@@ -574,7 +574,8 @@ const TaskList: React.FC<TaskListProps> = ({
                             </td>
                           </tr>
                           {isOpen && (
-                            <tr id={detailsId} className="border-t">
+                            // 詳細の白い面が区切りを兼ねるので、行の上の線は引かない（線が二重に見えるため）
+                            <tr id={detailsId}>
                               <td colSpan={COLUMNS.length + 1} className="p-0">
                                 <TaskDetails
                                   task={task}
