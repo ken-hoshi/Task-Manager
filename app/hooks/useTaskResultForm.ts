@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { clientSupabase } from "../lib/supabase/client";
+import { toDateColumn } from "../lib/formatDateTime";
 import { useNotificationContext } from "../provider/notificationProvider";
 import { usePageUpdateContext } from "../provider/pageUpdateProvider";
 
@@ -73,18 +74,12 @@ export const useTaskResultForm = () => {
     if (postLoading) return;
     setPostLoading(true);
 
-    const startDateWithTime = new Date(selectedResultStartDate!);
-    startDateWithTime.setHours(9, 0, 0, 0);
-
-    const deadlineDateWithTime = new Date(selectedResultDeadlineDate!);
-    deadlineDateWithTime.setHours(9, 0, 0, 0);
-
     try {
       const { error: taskResultUpdateError } = await clientSupabase
         .from("tasks")
         .update({
-          result_start_date: startDateWithTime,
-          result_deadline_date: deadlineDateWithTime,
+          result_start_date: toDateColumn(selectedResultStartDate!),
+          result_deadline_date: toDateColumn(selectedResultDeadlineDate!),
           number_of_result_days: numberOfResultDays,
         })
         .eq("id", taskId);

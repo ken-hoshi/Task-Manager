@@ -412,13 +412,18 @@ const TaskBoard: React.FC<TaskBoardProps> = ({
         throw new Error("Status Id couldn't get.");
       }
 
-      const { error: updateStatusError } = await clientSupabase
+      const { data: updatedRows, error: updateStatusError } = await clientSupabase
         .from("tasks")
         .update({ status_id: statusId.id })
-        .eq("id", Number(id));
+        .eq("id", Number(id))
+        .select("id");
 
       if (updateStatusError) {
         throw updateStatusError;
+      }
+      // ほかの人が先にタスクを消していると、エラーにならず0件になるので確かめる
+      if (updatedRows?.length === 0) {
+        throw new Error("The task was not found. Someone may have deleted it.");
       }
       requestRefresh();
 

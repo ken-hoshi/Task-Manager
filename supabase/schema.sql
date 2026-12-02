@@ -419,6 +419,37 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function private.handle_new_auth_user();
 
+-- 認証のメールが変わったら（確認のリンクを押して変更が決まったとき）、users のメールもそろえる。
+-- 画面にメールの変更は無いが、Supabase の API で直接変えられるので、DB の側でそろえる
+create function private.sync_user_email()
+returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  update public.users set email = new.email where auth_user_id = new.id;
+  return new;
+end;
+$$;
+
+create trigger on_auth_user_email_changed
+  after update of email on auth.users
+  for each row
+  when (old.email is distinct from new.email)
+  execute function private.sync_user_email();
+
+-- ---------------------------------------------------------------
+-- 重複を DB の側で断る（画面の「読んでから入れる・確かめずに変える」の隙間を塞ぐ）
+-- ---------------------------------------------------------------
+
+-- ワークスペース名は全ワークスペースで一意（作成の RPC と同じ決まり）。名前を変えるときも、同時に作ったときも断る
+create unique index workspace_name_unique on public.workspace (workspace_name);
+
+-- 締切の通知（2日前・前日・当日）は、同じ人に同じ文を1件だけ。読み込みが重なっても2件目を断る。
+-- ほかの通知（コメントなど）は同じ文が続いてよいので、締切の文だけに効かせる。
+-- タスク名に長さの上限が無いので、文そのものではなく md5 で比べる（索引の1行の上限を超えないように）
+create unique index mail_notifications_deadline_unique on public.mail_notifications (user_id, md5(text))
+  where text ~ '^タスク「.*」の期限は(明後日|明日|本日)です！$';
+
 -- ---------------------------------------------------------------
 -- ワークスペースの作成と参加（RPC）
 -- ---------------------------------------------------------------

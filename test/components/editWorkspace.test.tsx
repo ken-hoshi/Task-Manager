@@ -271,6 +271,24 @@ describe("基本情報", () => {
     consoleError.mockRestore();
   });
 
+  it("同じ名前のワークスペースがあれば（23505）、そう知らせてフォームと入力を残す", async () => {
+    const consoleError = jest.spyOn(console, "error").mockImplementation(() => {});
+    setResponses("workspace", ok(workspaceRow()), { data: null, error: { code: "23505", message: "duplicate" } });
+    await renderPage();
+
+    openNameForm();
+    fireEvent.change(nameInput(), { target: { value: "営業チーム" } });
+    await act(async () => {
+      fireEvent.click(button("ワークスペース名を保存"));
+    });
+
+    expect(mockSetNotification).toHaveBeenCalledWith({ message: "同じ名前のワークスペースがあります。", color: 1 });
+    expect(nameInput()).toHaveValue("営業チーム");
+    expect(nameInput()).toHaveFocus();
+    expect(mockRequestRefresh).not.toHaveBeenCalled();
+    consoleError.mockRestore();
+  });
+
   it("やめると保存せず、開き直すと今の名前に戻る", async () => {
     await renderPage();
 

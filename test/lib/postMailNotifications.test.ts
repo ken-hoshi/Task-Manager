@@ -32,6 +32,17 @@ describe("期限の通知（type 4・5・6）", () => {
     ]);
   });
 
+  it("確かめたあと、入れる前に同じ通知が入っていたら（23505）、入っていたものとして失敗にしない", async () => {
+    setResponses(
+      "mail_notifications",
+      { data: [], error: null },
+      { data: null, error: { code: "23505", message: "duplicate" } }
+    );
+    await expect(
+      postMailNotifications(1, null, 9, null, null, null, 6, [])
+    ).resolves.toBeUndefined();
+  });
+
   it("同じ文面の通知が既にあれば送らない", async () => {
     setResponses("mail_notifications", { data: [{ id: 1 }], error: null });
     await postMailNotifications(1, null, 9, null, null, null, 6, []);

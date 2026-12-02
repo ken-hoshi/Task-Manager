@@ -182,6 +182,19 @@ describe("カードを別の列へ移す", () => {
     );
   });
 
+  it("ほかの人が先にタスクを消していたら（0件の更新）、失敗と出して読み直す", async () => {
+    setResponses("task_status", { data: { id: 3 }, error: null });
+    setResponses("tasks", { data: [], error: null });
+    render(<TaskBoard {...baseProps()} />);
+    await dropOnCompleted();
+    await waitFor(() =>
+      expect(setNotificationValue).toHaveBeenCalledWith({ message: "ステータスを変更できませんでした。", color: 1 })
+    );
+    expect(postMailNotifications).not.toHaveBeenCalled();
+    // 読み直して、消えたタスクを画面からも消す
+    expect(requestRefresh).toHaveBeenCalled();
+  });
+
   it("保存の返事が来てから画面を読み直す（以前からの順）", async () => {
     let finish: (value: unknown) => void = () => {};
     setResponses("task_status", { data: { id: 3 }, error: null });

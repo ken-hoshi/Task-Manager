@@ -19,6 +19,7 @@ import { MultiSelect } from "@/components/multi-select";
 import { keepDialogOpenWhilePopupOpen } from "@/lib/dialog";
 import { cn } from "@/lib/utils";
 import { clientSupabase } from "@/app/lib/supabase/client";
+import { toDateColumn } from "@/app/lib/formatDateTime";
 import { getUsers } from "@/app/lib/api/getUser";
 import { useNotificationContext } from "@/app/provider/notificationProvider";
 import { usePageUpdateContext } from "@/app/provider/pageUpdateProvider";
@@ -513,13 +514,18 @@ const ProjectPopup: React.FC<ProjectPopupProps> = ({
   const handleSubmit = async (e: { preventDefault: () => void }) => {
     e.preventDefault();
     if (postLoading) return;
+    // 期間の欄は開始だけ選んでも空にならず、required を通る。何かを書く前に、全部のジャンルの期間がそろっているかを確かめる
+    //（途中で失敗すると、作りかけのプロジェクトが残る）
+    const missingPeriod = smallProjectArray.some((smallProject) =>
+      smallProject.taskGenreDataArray.some(
+        (taskGenre) => !taskGenre.selectedStartDate || !taskGenre.selectedDeadlineDate
+      )
+    );
+    if (missingPeriod) {
+      setNotificationValue({ message: "ジャンルの期間の開始と終了を選んでください。", color: 1 });
+      return;
+    }
     setPostLoading(true);
-
-    const addTime = (date: Date | undefined): Date => {
-      const dateWithTime = new Date(date!);
-      dateWithTime.setHours(9, 0, 0, 0);
-      return dateWithTime;
-    };
 
     // 小プロジェクトを1件ずつ作り、入力と同じ順に id を返す。
     // 以前はまとめて作ってから名前で探していたので、同じ名前（空どうしを含む）の小プロジェクトを取り違えた。
@@ -728,8 +734,8 @@ const ProjectPopup: React.FC<ProjectPopupProps> = ({
                     .from("task_genre")
                     .update({
                       task_genre_name: updatedTaskGenreData.taskGenreName,
-                      start_date: updatedTaskGenreData.selectedStartDate,
-                      deadline_date: updatedTaskGenreData.selectedDeadlineDate,
+                      start_date: toDateColumn(updatedTaskGenreData.selectedStartDate!),
+                      deadline_date: toDateColumn(updatedTaskGenreData.selectedDeadlineDate!),
                     })
                     .eq("id", updatedTaskGenreData.id);
 
@@ -818,8 +824,8 @@ const ProjectPopup: React.FC<ProjectPopupProps> = ({
               (taskGenreData) => ({
                 task_genre_name: taskGenreData.taskGenreName,
                 small_project_id: taskGenreData.smallProjectId,
-                start_date: addTime(taskGenreData.selectedStartDate),
-                deadline_date: addTime(taskGenreData.selectedDeadlineDate),
+                start_date: toDateColumn(taskGenreData.selectedStartDate!),
+                deadline_date: toDateColumn(taskGenreData.selectedDeadlineDate!),
               })
             );
 
@@ -1064,8 +1070,8 @@ const ProjectPopup: React.FC<ProjectPopupProps> = ({
               taskGenreDataArray.map((taskGenreData: TaskGenreDataProps) => ({
                 task_genre_name: taskGenreData.taskGenreName,
                 small_project_id: addedSmallProjectIds[index],
-                start_date: addTime(taskGenreData.selectedStartDate),
-                deadline_date: addTime(taskGenreData.selectedDeadlineDate),
+                start_date: toDateColumn(taskGenreData.selectedStartDate!),
+                deadline_date: toDateColumn(taskGenreData.selectedDeadlineDate!),
               }))
           );
 
@@ -1212,8 +1218,8 @@ const ProjectPopup: React.FC<ProjectPopupProps> = ({
             taskGenreDataArray.map((taskGenreData: TaskGenreDataProps) => ({
               task_genre_name: taskGenreData.taskGenreName,
               small_project_id: insertedSmallProjectIds[index],
-              start_date: addTime(taskGenreData.selectedStartDate),
-              deadline_date: addTime(taskGenreData.selectedDeadlineDate),
+              start_date: toDateColumn(taskGenreData.selectedStartDate!),
+              deadline_date: toDateColumn(taskGenreData.selectedDeadlineDate!),
             }))
         );
 

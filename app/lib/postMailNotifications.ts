@@ -58,7 +58,9 @@ export async function postMailNotifications(
             text: text,
           });
 
-        if (insertMailNotificationsError) {
+        // 読み込みが重なると、確かめたあと入れる前に同じ通知が入ることがある。
+        // DB の一意の索引（supabase/schema.sql の締切の通知）が2件目を断るので、入っていたものとして扱う
+        if (insertMailNotificationsError && insertMailNotificationsError.code !== "23505") {
           throw insertMailNotificationsError;
         }
       }

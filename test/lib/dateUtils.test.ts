@@ -1,4 +1,17 @@
-import { formatDate, formatDateTime } from "@/app/lib/formatDateTime";
+import { formatDate, formatDateTime, toDateColumn } from "@/app/lib/formatDateTime";
+
+describe("toDateColumn", () => {
+  it("選んだ日（その地域の0時の Date）を、その日付の文字列にする", () => {
+    expect(toDateColumn(new Date(2024, 3, 1))).toBe("2024-04-01");
+  });
+
+  // DB から読んだ値（"2024-04-01"）は、Date の state にそのまま入っていることがある。
+  // Date として読むと UTC の0時になり、UTC より西では前日になるので、文字列はそのまま返す
+  // Jest の時間帯は日本に固定していて、この中では切り替えられない（UTC より西でのずれは Node で TZ を変えて確かめた）
+  it("DB から読んだ日付の文字列は、そのまま返す", () => {
+    expect(toDateColumn("2024-04-01" as unknown as Date)).toBe("2024-04-01");
+  });
+});
 import { isDeadlineNear } from "@/app/lib/isDeadlineNear";
 
 // タイムゾーンは test/globalSetup.js で日本時間に固定している
