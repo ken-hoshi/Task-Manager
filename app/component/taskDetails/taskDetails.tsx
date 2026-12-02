@@ -35,8 +35,8 @@ export interface DetailTask {
   deadline_date: string;
   details: string | null;
   // 要点の札の帯に出す。どちらも呼び出し元の行がすでに持っている
-  status_id?: number;
-  users?: { name: string };
+  status_id: number;
+  users: { name: string };
   small_projects: {
     small_project_name: string;
     projects: { project_name: string };
@@ -69,7 +69,7 @@ const TaskDetails: React.FC<TaskDetailsProps> = ({
   // 実績の入力欄の値は、詳細ごとに持つ（詳細を2つ開いても、それぞれの値になる）
   const resultForm = useTaskResultForm();
   // 締切の札の色。一覧と同じ判定（0：まだ先・1：期限が近い・2：期限切れ）
-  const deadlineStatus = isDeadlineNear(task.deadline_date, task.status_id ?? 0);
+  const deadlineStatus = isDeadlineNear(task.deadline_date, task.status_id);
 
   return (
     // 表に外枠のカードが無いので、行の下に引っ込めた白い面にして、詳細の始まりと終わりを地との差で見せる
@@ -105,13 +105,11 @@ const TaskDetails: React.FC<TaskDetailsProps> = ({
           {deadlineStatus === 2 && <span>・期限切れ</span>}
           {deadlineStatus === 1 && <span>・期限が近い</span>}
         </li>
-        {task.users && (
-          <li className="inline-flex items-center gap-1.5 rounded-full bg-tag-teal-soft py-0.5 pr-3 pl-0.5 text-xs font-medium text-tag-teal">
-            <UserAvatar name={task.users.name} size="sm" />
-            <span className="sr-only">担当：</span>
-            {task.users.name}
-          </li>
-        )}
+        <li className="inline-flex items-center gap-1.5 rounded-full bg-tag-teal-soft py-0.5 pr-3 pl-0.5 text-xs font-medium text-tag-teal">
+          <UserAvatar name={task.users.name} size="sm" />
+          <span className="sr-only">担当：</span>
+          {task.users.name}
+        </li>
       </ul>
 
       {/* 広い画面で左右の欄が離れすぎないよう、中身の幅に上限を付ける */}

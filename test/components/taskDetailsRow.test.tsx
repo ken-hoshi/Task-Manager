@@ -103,7 +103,46 @@ describe("taskList のタスクの行と詳細の行", () => {
     expect(valueOf(details, "日数")).toBe("5.0");
     expect(valueOf(details, "人数")).toBe("2");
     expect(valueOf(details, "人日")).toBe("10.0");
-    expect(within(details).queryByRole("heading", { name: "プロジェクト" })).not.toBeInTheDocument();
+    // プロジェクト画面ではどのプロジェクトかが画面で分かるので、要点の札の帯にプロジェクト名を出さない
+    const summary = within(details).getByRole("list", { name: "タスクの要点" });
+    expect(within(summary).queryByText("P")).not.toBeInTheDocument();
+    expect(within(summary).queryByText("SP")).not.toBeInTheDocument();
+    expect(within(summary).getByText("星")).toBeInTheDocument();
+  });
+
+  it("要点の札の帯は、締切を過ぎた未完了のタスクに「期限切れ」と出し、完了したタスクには出さない", () => {
+    renderTaskList();
+    const summary = within(open()).getByRole("list", { name: "タスクの要点" });
+    expect(within(summary).getByText("・期限切れ")).toBeInTheDocument();
+  });
+
+  it("完了したタスクは、締切を過ぎていても要点の札の帯に「期限切れ」と出さない", () => {
+    renderTaskList([{ ...task, status_id: 3 }]);
+    const summary = within(open()).getByRole("list", { name: "タスクの要点" });
+    expect(within(summary).queryByText("・期限切れ")).not.toBeInTheDocument();
+  });
+
+  it("実績がまだ無いときは、そう伝える", () => {
+    render(
+      <TaskList
+        userId={5}
+        projectId={1}
+        smallProjectIdList={[1]}
+        displaySmallProjectId={1}
+        taskData={[{ smallProjectId: 1, taskDataArray: [task] }]}
+        taskGenreData={[
+          {
+            smallProjectId: 1,
+            taskGenreDataArray: [{ taskId: task.id, taskGenre: { ...genre, assignedUserTaskResultData: [] } }],
+          },
+        ]}
+        smallProjectTaskGenreData={smallProjectTaskGenreData}
+        statusData={statuses}
+        taskAttachedFileData={[{ smallProjectId: 1, fileDataList: attachedFiles() }]}
+        filterMyTasks={false}
+      />
+    );
+    expect(within(open()).getByText("まだ記録がありません")).toBeInTheDocument();
   });
 
   it("実績は人ごとに出て、自分の実績にだけ取り消すボタンが付き、合計が見積もり以下なら緑", () => {

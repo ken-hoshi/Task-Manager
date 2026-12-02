@@ -193,7 +193,7 @@ const Comment: React.FC<CommentProps> = ({ userId, taskId }) => {
               // 1行目は頭文字の丸・名前・日時（自分のものなら右端に操作のメニュー）、その下に本文
               <li key={comment.id}>
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <UserAvatar name={comment.users?.name ?? "（不明）"} />
+                  <UserAvatar name={comment.users?.name ?? "?"} />
                   <span className="text-sm font-medium text-foreground">{comment.users?.name ?? "（不明）"}</span>
                   <time dateTime={comment.created_at}>{formatDateTime(comment.created_at)}</time>
                   {mine && !comment.isDeleted && (
