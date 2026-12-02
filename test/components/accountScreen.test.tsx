@@ -6,7 +6,7 @@ import { opsOf, resetSupabaseMock, setResponses } from "../helpers/mockSupabase"
 const mockPush = jest.fn();
 const mockSetNotification = jest.fn();
 const mockSetDisplayWorkspaceId = jest.fn();
-const mockSetPageUpdated = jest.fn();
+const mockRequestRefresh = jest.fn();
 const mockGetSession = jest.fn();
 const mockGetWorkspace = jest.fn();
 const mockShellCurrent = jest.fn();
@@ -15,7 +15,7 @@ const mockUpdateUser = jest.fn();
 const mockGetUser = jest.fn();
 const mockDeleteUser = jest.fn();
 let mockDisplayWorkspaceId: number | null = 1;
-let mockPageUpdated = false;
+let mockRefreshKey = 0;
 
 jest.mock("next/navigation", () => ({
   useRouter: () => ({ push: mockPush }),
@@ -56,7 +56,7 @@ jest.mock("@/app/provider/displayWorkspaceIdProvider", () => ({
   }),
 }));
 jest.mock("@/app/provider/pageUpdateProvider", () => ({
-  usePageUpdateContext: () => ({ pageUpdated: mockPageUpdated, setPageUpdated: mockSetPageUpdated }),
+  usePageUpdateContext: () => ({ refreshKey: mockRefreshKey, requestRefresh: mockRequestRefresh }),
 }));
 jest.mock("@/app/component/appShell/appShell", () => ({
   __esModule: true,
@@ -98,7 +98,7 @@ beforeEach(() => {
   resetSupabaseMock();
   delete process.env.NEXT_PUBLIC_ALLOWED_EMAIL_DOMAIN;
   mockDisplayWorkspaceId = 1;
-  mockPageUpdated = false;
+  mockRefreshKey = 0;
   mockGetSession.mockResolvedValue({ user: { id: "auth-1" } });
   mockGetWorkspace.mockResolvedValue([{ workspace: { id: 3, workspace_name: "開発" } }]);
   mockSignIn.mockResolvedValue({ error: null });
@@ -224,7 +224,7 @@ describe("名前の編集", () => {
       ["update", [{ name: "山田太郎" }]],
       ["eq", ["id", 5]],
     ]);
-    expect(mockSetPageUpdated).toHaveBeenCalledWith(true);
+    expect(mockRequestRefresh).toHaveBeenCalled();
     expect(mockSetNotification).toHaveBeenCalledWith({ message: "名前を更新しました。", color: 0 });
     expect(button("名前を編集")).toHaveFocus();
 
@@ -368,12 +368,15 @@ describe("名前の編集", () => {
     fireEvent.click(button("名前を編集"));
     change(field(/^名前\*/), "書きかけ");
 
-    mockPageUpdated = true;
+    mockRefreshKey += 1;
     await act(async () => {
       rerender(<SuspenseAccount />);
     });
 
-    await waitFor(() => expect(mockSetPageUpdated).toHaveBeenCalledWith(false));
+    // 読み直し（users をもう一度読む）が終わるのを待ってから確かめる
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
     expect(field(/^名前\*/)).toHaveValue("書きかけ");
   });
 });

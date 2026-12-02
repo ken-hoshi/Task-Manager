@@ -65,7 +65,7 @@ const Task: React.FC = () => {
 
   const { displayWorkspaceId, setDisplayWorkspaceId } =
     useDisplayWorkspaceIdContext();
-  const { pageUpdated, setPageUpdated } = usePageUpdateContext();
+  const { refreshKey } = usePageUpdateContext();
   const { notificationValue } = useNotificationContext();
   const { setBackForm } = useFormContext();
   const { useLogout } = Logout();
@@ -85,6 +85,8 @@ const Task: React.FC = () => {
   }, [today]);
 
   useEffect(() => {
+    // 読み込みの途中で次の読み直しが来たら、この読み込みの結果は捨てる（遅れて届いた古い返事で上書きしない）
+    let ignore = false;
     (async () => {
       try {
         const session = await getSession();
@@ -93,12 +95,14 @@ const Task: React.FC = () => {
         }
 
         const userId = await getUserId(session!.user.id);
+        if (ignore) return;
         if (!userId) {
           throw new Error("User Id couldn't get.");
         }
         setUserId(userId);
 
         const workspaceUserBelongsData = await getWorkspace(userId);
+        if (ignore) return;
 
         if (workspaceUserBelongsData.length === 0) {
           router.push("/createWorkspace?atSignUp=false");
@@ -123,6 +127,7 @@ const Task: React.FC = () => {
           const smallProjectData = await fetchSmallProjectData(
             displayWorkspaceId ? displayWorkspaceId : firstWorkspaceId
           );
+          if (ignore) return;
           if (
             !smallProjectData.smallProjectData ||
             !smallProjectData.smallProjectMembersData ||
@@ -144,14 +149,15 @@ const Task: React.FC = () => {
             const smallProjectIdList = smallProjectData.smallProjectData.map(
               (smallProject) => smallProject.id
             );
-            setSmallProjectTaskGenreArray(
-              await getSmallProjectTaskGenre(smallProjectIdList)
-            );
+            const smallProjectTaskGenre = await getSmallProjectTaskGenre(smallProjectIdList);
+            if (ignore) return;
+            setSmallProjectTaskGenreArray(smallProjectTaskGenre);
 
             const attachedFileData = await fetchAttachedFiles(
               0,
               smallProjectIdList
             );
+            if (ignore) return;
             if (
               attachedFileData.some(
                 (attachedFiles) => attachedFiles.fileDataArray.length > 0
@@ -163,6 +169,7 @@ const Task: React.FC = () => {
             const tasksData = await fetchTasksData(
               displayWorkspaceId ? displayWorkspaceId : firstWorkspaceId
             );
+            if (ignore) return;
             if (!tasksData) {
               throw new Error("Fetch TasksData couldn't get.");
             }
@@ -244,7 +251,8 @@ const Task: React.FC = () => {
             }
 
             const statusData = await getStatus();
-            if (!statuses || statuses.length < 0) {
+            if (ignore) return;
+            if (!statusData) {
               throw new Error("Fetch StatusData couldn't get.");
             }
             setStatuses(statusData);
@@ -260,16 +268,20 @@ const Task: React.FC = () => {
           }
           setLoading(false);
         }
-        setPageUpdated(false);
         return;
       } catch (error) {
+        if (ignore) return;
         console.error("Fetch Data", error);
         setBackForm(true);
         alert("データの取得に失敗しました。");
       }
       await useLogout();
     })();
-  }, [pageUpdated, displayWorkspaceId]);
+
+    return () => {
+      ignore = true;
+    };
+  }, [refreshKey, displayWorkspaceId]);
 
   useSessionTimeout();
   getDataUpdate();

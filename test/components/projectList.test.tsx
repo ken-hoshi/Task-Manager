@@ -3,10 +3,10 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import ProjectList from "@/app/task/projectList/projectList";
 import { opsOf, resetSupabaseMock, setResponses } from "../helpers/mockSupabase";
 
-const setPageUpdated = jest.fn();
+const requestRefresh = jest.fn();
 const setNotificationValue = jest.fn();
 // 画面ごとに変えられるよう、context の値は変数で持つ
-let pageUpdated = false;
+let refreshKey = 0;
 let newItem = { id: 0, target: 0 };
 
 jest.mock("../../app/lib/supabase/client", () => ({
@@ -16,7 +16,7 @@ jest.mock("@/app/provider/notificationProvider", () => ({
   useNotificationContext: () => ({ setNotificationValue }),
 }));
 jest.mock("@/app/provider/pageUpdateProvider", () => ({
-  usePageUpdateContext: () => ({ pageUpdated, setPageUpdated }),
+  usePageUpdateContext: () => ({ refreshKey, requestRefresh }),
 }));
 jest.mock("@/app/provider/displayWorkspaceIdProvider", () => ({
   useDisplayWorkspaceIdContext: () => ({ displayWorkspaceId: 9 }),
@@ -31,7 +31,7 @@ jest.mock("@/app/component/projectPopup/projectPopup", () => () => null);
 beforeEach(() => {
   jest.clearAllMocks();
   resetSupabaseMock();
-  pageUpdated = false;
+  refreshKey = 0;
   newItem = { id: 0, target: 0 };
 });
 
@@ -190,8 +190,8 @@ describe("ProjectList", () => {
     openSearchProject();
     fireEvent.click(screen.getByRole("button", { name: "「一覧」の詳細を開く" }));
 
-    // 読み直しが始まり（pageUpdated が true）、同じ中身の新しい配列が届く
-    pageUpdated = true;
+    // 読み直しを求められ（refreshKey が増え）、同じ中身の新しい配列が届く
+    refreshKey += 1;
     await act(async () => {
       rerender(
         <ProjectList
@@ -228,7 +228,7 @@ describe("ProjectList", () => {
       ["update", [{ isFinished: true }]],
       ["eq", ["id", 11]],
     ]);
-    expect(setPageUpdated).toHaveBeenCalledWith(true);
+    expect(requestRefresh).toHaveBeenCalled();
   });
 
   // 以前は更新を待たずに読み直していたので、読み直しが先に済むと表示が古いまま残った
@@ -244,12 +244,12 @@ describe("ProjectList", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "「一覧」を完了にする" }));
     });
-    expect(setPageUpdated).not.toHaveBeenCalled();
+    expect(requestRefresh).not.toHaveBeenCalled();
 
     await act(async () => {
       finish({ data: null, error: null });
     });
-    expect(setPageUpdated).toHaveBeenCalledWith(true);
+    expect(requestRefresh).toHaveBeenCalled();
   });
 
   it("「完了にする」の更新に失敗したら、日本語の通知を出す", async () => {
@@ -278,7 +278,7 @@ describe("ProjectList", () => {
     expect(toggle).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("link", { name: "終わった案件" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "検索画面" })).not.toBeInTheDocument();
-    expect(setPageUpdated).toHaveBeenCalledWith(true);
+    expect(requestRefresh).toHaveBeenCalled();
   });
 
   it("追加した直後のプロジェクトの行だけを点滅させる", async () => {

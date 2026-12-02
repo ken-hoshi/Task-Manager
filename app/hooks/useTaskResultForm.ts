@@ -7,7 +7,7 @@ import { usePageUpdateContext } from "../provider/pageUpdateProvider";
 // 値は呼び出した部品の中で持つので、入力欄ごとに呼ぶ（タスク画面は詳細ごとに呼ぶ）
 export const useTaskResultForm = () => {
   const { setNotificationValue } = useNotificationContext();
-  const { setPageUpdated } = usePageUpdateContext();
+  const { requestRefresh } = usePageUpdateContext();
 
   const [selectedResultStartDate, setSelectedResultStartDate] = useState<
     Date | undefined
@@ -53,14 +53,14 @@ export const useTaskResultForm = () => {
         throw taskResultUpdateError;
       }
 
-      setPageUpdated(true);
+      requestRefresh();
     } catch (error) {
       console.error("Update Task Result Data", error);
       setNotificationValue({
         message: "実績を取り消せませんでした。",
         color: 1,
       });
-      setPageUpdated(true);
+      requestRefresh();
     }
   };
 
@@ -98,7 +98,7 @@ export const useTaskResultForm = () => {
       setSelectedResultStartDate(undefined);
       setNumberOfResultDays(undefined);
       setPostLoading(false);
-      setPageUpdated(true);
+      requestRefresh();
     } catch (error) {
       console.error("Add Task Result Data", error);
       setNotificationValue({
@@ -106,7 +106,7 @@ export const useTaskResultForm = () => {
         color: 1,
       });
       setPostLoading(false);
-      setPageUpdated(true);
+      requestRefresh();
     }
   };
 

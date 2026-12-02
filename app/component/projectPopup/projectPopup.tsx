@@ -108,7 +108,7 @@ const ProjectPopup: React.FC<ProjectPopupProps> = ({
   const [getLoading, setGetLoading] = useState(true);
   const [postLoading, setPostLoading] = useState(false);
 
-  const { setPageUpdated } = usePageUpdateContext();
+  const { requestRefresh } = usePageUpdateContext();
   const { setNotificationValue } = useNotificationContext();
   const { addItem } = useFlashDisplayContext();
   const { displayWorkspaceId } = useDisplayWorkspaceIdContext();
@@ -1159,7 +1159,7 @@ const ProjectPopup: React.FC<ProjectPopupProps> = ({
           color: 0,
         });
         setPostLoading(false);
-        setPageUpdated(true);
+        requestRefresh();
         onClose();
       } else {
         const { data: projectData, error: insertProjectDataError } =
@@ -1312,7 +1312,7 @@ const ProjectPopup: React.FC<ProjectPopupProps> = ({
           color: 0,
         });
         setPostLoading(false);
-        setPageUpdated(true);
+        requestRefresh();
         onClose();
       }
     } catch (error) {
@@ -1324,7 +1324,7 @@ const ProjectPopup: React.FC<ProjectPopupProps> = ({
         color: 1,
       });
       setPostLoading(false);
-      setPageUpdated(true);
+      requestRefresh();
       // 編集の失敗は、途中まで書き込んだ変更が残ることがある。開いたまま送り直すと、ジャンルや添付が重ねて入るので閉じる
       // （開き直すと、DB の今の状態から読み直す）
       if (projectId) onClose();

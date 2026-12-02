@@ -16,7 +16,7 @@ jest.mock("@/app/provider/notificationProvider", () => ({
   useNotificationContext: () => ({ setNotificationValue: jest.fn() }),
 }));
 jest.mock("@/app/provider/pageUpdateProvider", () => ({
-  usePageUpdateContext: () => ({ pageUpdated: false, setPageUpdated: jest.fn() }),
+  usePageUpdateContext: () => ({ refreshKey: 0, requestRefresh: jest.fn() }),
 }));
 jest.mock("@/app/provider/displayWorkspaceIdProvider", () => ({
   useDisplayWorkspaceIdContext: () => ({ displayWorkspaceId: 1 }),

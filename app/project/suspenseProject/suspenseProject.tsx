@@ -154,7 +154,7 @@ const SuspenseProject: React.FC = () => {
   >([]);
   const [wikiData, setWikiData] = useState<WikiProps[]>([]);
   const { setBackForm } = useFormContext();
-  const { pageUpdated, setPageUpdated } = usePageUpdateContext();
+  const { refreshKey, requestRefresh } = usePageUpdateContext();
   const { notificationValue, setNotificationValue } = useNotificationContext();
   const { setDisplayWorkspaceId } = useDisplayWorkspaceIdContext();
   const [displaySmallProjectId, setDisplaySmallProjectId] = useState<
@@ -166,6 +166,7 @@ const SuspenseProject: React.FC = () => {
   const paramsProjectId = Number(searchParams.get("projectId"));
   const paramsSmallProjectId = Number(searchParams.get("smallProjectId"));
 
+  // ジャンルを読み、小プロジェクトごとに並べた形で返す（state に入れるのは呼ぶ側。古い読み込みの結果を捨てられるように）
   const getTaskGenre = async (
     tasksDividedBySmallProjectId: TasksDividedBySmallProjectIdProps[],
   ) => {
@@ -183,7 +184,7 @@ const SuspenseProject: React.FC = () => {
         })),
       }),
     );
-    setTaskGenreData(taskGenreDataBySmallProject);
+    return taskGenreDataBySmallProject;
   };
 
   useEffect(() => {
@@ -199,6 +200,8 @@ const SuspenseProject: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    // 読み込みの途中で次の読み直しが来たら、この読み込みの結果は捨てる（遅れて届いた古い返事で上書きしない）
+    let ignore = false;
     const workspaceId = paramsWorkspaceId;
     const projectId = paramsProjectId;
     if (!paramsSmallProjectId) {
@@ -213,6 +216,7 @@ const SuspenseProject: React.FC = () => {
       const session = await getSession();
       // URL ではなくログイン中の人から決める
       const sessionUserId = session ? await getUserId(session.user.id) : null;
+      if (ignore) return;
       if (!sessionUserId) {
         console.error("Fetch Data: User ID couldn't get.");
         setBackForm(true);
@@ -236,6 +240,7 @@ const SuspenseProject: React.FC = () => {
           taskAttachedFileData,
           smallProjectWikiData,
         } = await fetchProjectDetailsData(projectId);
+        if (ignore) return;
 
         if (
           !projectData ||
@@ -251,6 +256,13 @@ const SuspenseProject: React.FC = () => {
         ) {
           throw new Error("Couldn't get Project Data.");
         }
+        const taskGenreDataBySmallProject = await getTaskGenre(tasksDividedBySmallProjectId);
+        const statusData = await getStatus();
+        if (ignore) return;
+        if (!statusData) {
+          throw new Error("Fetch StatusData couldn't get.");
+        }
+
         setProjectData(projectData);
         setSmallProjectData(smallProjectData);
         setSmallProjectIds(smallProjectIdList);
@@ -279,16 +291,11 @@ const SuspenseProject: React.FC = () => {
         } else {
           setTaskData(tasksDividedBySmallProjectId);
         }
-        await getTaskGenre(tasksDividedBySmallProjectId);
+        setTaskGenreData(taskGenreDataBySmallProject);
         setTaskAttachedFileData(taskAttachedFileData);
-
-        const statusData = await getStatus();
-        if (!statusData || statusData.length < 0) {
-          throw new Error("Fetch StatusData couldn't get.");
-        }
         setStatusData(statusData);
-        setPageUpdated(false);
       } catch (error) {
+        if (ignore) return;
         console.error("Fetch Project Details Data", error);
         setNotificationValue({
           message: "プロジェクトのデータを読めませんでした。",
@@ -296,16 +303,20 @@ const SuspenseProject: React.FC = () => {
         });
         router.push("/task");
       }
-      setLoading(false);
+      if (!ignore) setLoading(false);
     })();
-  }, [pageUpdated, displaySmallProjectId]);
+
+    return () => {
+      ignore = true;
+    };
+  }, [refreshKey, displaySmallProjectId]);
 
   useSessionTimeout();
   getDataUpdate();
 
   const handleToggleFilterTask = () => {
     setFilterMyTasks(!filterMyTasks);
-    setPageUpdated(true);
+    requestRefresh();
   };
 
   return (

@@ -341,7 +341,7 @@ const TaskBoard: React.FC<TaskBoardProps> = ({
   const focusAfterMove = useRef<{ taskId: number; statusId: number } | null>(null);
 
   const { setNotificationValue } = useNotificationContext();
-  const { pageUpdated, setPageUpdated } = usePageUpdateContext();
+  const { requestRefresh } = usePageUpdateContext();
   const { displayWorkspaceId } = useDisplayWorkspaceIdContext();
   const router = useRouter();
 
@@ -392,7 +392,8 @@ const TaskBoard: React.FC<TaskBoardProps> = ({
       setSmallProjectTask([]);
       setTaskAttachedFileListData([]);
     }
-  }, [filterMyTasks, pageUpdated, displaySmallProjectId]);
+    // 合図ではなく、親が渡すデータを見る（理由は pageUpdateProvider.tsx）
+  }, [filterMyTasks, displaySmallProjectId, taskData, taskAttachedFileData, smallProjectIdList]);
 
   const moveTask = async (id: string, status: string) => {
     try {
@@ -419,7 +420,7 @@ const TaskBoard: React.FC<TaskBoardProps> = ({
       if (updateStatusError) {
         throw updateStatusError;
       }
-      setPageUpdated(true);
+      requestRefresh();
 
       const postEmailNotificationsError = await postMailNotifications(
         displayWorkspaceId,
@@ -445,7 +446,7 @@ const TaskBoard: React.FC<TaskBoardProps> = ({
         message: "ステータスを変更できませんでした。",
         color: 1,
       });
-      setPageUpdated(true);
+      requestRefresh();
       return;
     }
   };

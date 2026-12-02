@@ -8,11 +8,10 @@ import TaskBoard, {
 import { opsOf, resetSupabaseMock, setResponses } from "../helpers/mockSupabase";
 import { attachedFiles, statuses, task } from "./taskFixtures";
 
-const setPageUpdated = jest.fn();
+const requestRefresh = jest.fn();
 const setNotificationValue = jest.fn();
 const push = jest.fn();
 const postMailNotifications = jest.fn(async () => undefined);
-let pageUpdated = false;
 // 描かれた DndContext に渡っている処理
 let dnd: { onDragEnd: (event: unknown) => void; onDragStart: (event: unknown) => void };
 
@@ -36,7 +35,7 @@ jest.mock("@/app/provider/notificationProvider", () => ({
   useNotificationContext: () => ({ setNotificationValue }),
 }));
 jest.mock("@/app/provider/pageUpdateProvider", () => ({
-  usePageUpdateContext: () => ({ pageUpdated, setPageUpdated }),
+  usePageUpdateContext: () => ({ requestRefresh }),
 }));
 jest.mock("@/app/provider/displayWorkspaceIdProvider", () => ({
   useDisplayWorkspaceIdContext: () => ({ displayWorkspaceId: 1 }),
@@ -53,7 +52,6 @@ jest.mock("@/app/component/deleteButton/deleteButton", () => (props: { taskId: n
 beforeEach(() => {
   jest.clearAllMocks();
   resetSupabaseMock();
-  pageUpdated = false;
 });
 
 const boardTasks = [
@@ -142,7 +140,7 @@ describe("カードを別の列へ移す", () => {
     expect(opsOf("task_status")).toContainEqual(["eq", ["status", "Completed"]]);
     expect(opsOf("tasks")).toContainEqual(["eq", ["id", 1]]);
     await waitFor(() => expect(postMailNotifications).toHaveBeenCalledWith(1, 5, 1, null, null, null, 1, []));
-    expect(setPageUpdated).toHaveBeenCalledWith(true);
+    expect(requestRefresh).toHaveBeenCalled();
   });
 
   it("同じ列に置いたら、保存も通知もしない", async () => {
@@ -153,7 +151,7 @@ describe("カードを別の列へ移す", () => {
     expect(opsOf("task_status")).toEqual([]);
     expect(opsOf("tasks")).toEqual([]);
     expect(postMailNotifications).not.toHaveBeenCalled();
-    expect(setPageUpdated).not.toHaveBeenCalled();
+    expect(requestRefresh).not.toHaveBeenCalled();
   });
 
   it("移したあと、読み直しが届くまでの間もほかのカードが消えない", async () => {
@@ -191,10 +189,10 @@ describe("カードを別の列へ移す", () => {
     render(<TaskBoard {...baseProps()} />);
     await dropOnCompleted();
     await waitFor(() => expect(opsOf("tasks")).toContainEqual(["update", [{ status_id: 3 }]]));
-    expect(setPageUpdated).not.toHaveBeenCalled();
+    expect(requestRefresh).not.toHaveBeenCalled();
 
     await act(async () => finish({ data: null, error: null }));
-    await waitFor(() => expect(setPageUpdated).toHaveBeenCalledWith(true));
+    await waitFor(() => expect(requestRefresh).toHaveBeenCalled());
   });
 });
 
@@ -210,14 +208,12 @@ describe("置いたあとのフォーカス", () => {
     setResponses("task_status", { data: { id: 3 }, error: null });
     const { rerender } = render(<TaskBoard {...baseProps()} />);
     await dropOnCompleted(keyboard());
-    await waitFor(() => expect(setPageUpdated).toHaveBeenCalledWith(true));
+    await waitFor(() => expect(requestRefresh).toHaveBeenCalled());
 
-    // 読み直しの途中は、古い列のカードが一度描かれる
-    pageUpdated = true;
+    // 読み直しが終わる前に、古いデータのままの配列が届いても、まだフォーカスは動かさない
     rerender(<TaskBoard {...baseProps()} />);
     expect(within(column(/^未着手/)).getByRole("button", { name: "「画面」を移動" })).not.toHaveFocus();
 
-    pageUpdated = false;
     rerender(<TaskBoard {...moved()} />);
     const inCompleted = within(column(/^完了/)).getByRole("button", { name: "「画面」を移動" });
     await waitFor(() => expect(inCompleted).toHaveFocus());
@@ -232,10 +228,9 @@ describe("置いたあとのフォーカス", () => {
       </>
     );
     await dropOnCompleted(keyboard());
-    await waitFor(() => expect(setPageUpdated).toHaveBeenCalledWith(true));
+    await waitFor(() => expect(requestRefresh).toHaveBeenCalled());
     screen.getByLabelText("別の欄").focus();
 
-    pageUpdated = true;
     rerender(
       <>
         <input aria-label="別の欄" />
@@ -253,7 +248,6 @@ describe("置いたあとのフォーカス", () => {
     await dropOnCompleted(keyboard());
     await waitFor(() => expect(setNotificationValue).toHaveBeenCalled());
 
-    pageUpdated = true;
     rerender(<TaskBoard {...moved()} />);
     await act(async () => {});
     expect(handle()).not.toHaveFocus();
@@ -263,9 +257,8 @@ describe("置いたあとのフォーカス", () => {
     setResponses("task_status", { data: { id: 3 }, error: null });
     const { rerender } = render(<TaskBoard {...baseProps()} />);
     await dropOnCompleted();
-    await waitFor(() => expect(setPageUpdated).toHaveBeenCalledWith(true));
+    await waitFor(() => expect(requestRefresh).toHaveBeenCalled());
 
-    pageUpdated = true;
     rerender(<TaskBoard {...moved()} />);
     await act(async () => {});
     expect(handle()).not.toHaveFocus();

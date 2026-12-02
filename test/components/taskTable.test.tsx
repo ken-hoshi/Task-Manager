@@ -6,7 +6,7 @@ import { postMailNotifications } from "@/app/lib/postMailNotifications";
 import { opsOf, resetSupabaseMock, setResponses } from "../helpers/mockSupabase";
 import { statuses, task } from "./taskFixtures";
 
-const setPageUpdated = jest.fn();
+const requestRefresh = jest.fn();
 const setNotificationValue = jest.fn();
 
 jest.mock("../../app/lib/supabase/client", () => ({
@@ -16,7 +16,7 @@ jest.mock("@/app/provider/notificationProvider", () => ({
   useNotificationContext: () => ({ setNotificationValue }),
 }));
 jest.mock("@/app/provider/pageUpdateProvider", () => ({
-  usePageUpdateContext: () => ({ pageUpdated: false, setPageUpdated }),
+  usePageUpdateContext: () => ({ refreshKey: 0, requestRefresh }),
 }));
 jest.mock("@/app/provider/displayWorkspaceIdProvider", () => ({
   useDisplayWorkspaceIdContext: () => ({ displayWorkspaceId: 1 }),
@@ -116,7 +116,7 @@ describe.each(["mine", "team"] as const)("TaskTable（%s）", (variant) => {
 
     await waitFor(() => expect(opsOf("tasks")).toContainEqual(["update", [{ status_id: 3 }]]));
     expect(opsOf("tasks")).toContainEqual(["eq", ["id", 1]]);
-    await waitFor(() => expect(setPageUpdated).toHaveBeenCalledWith(true));
+    await waitFor(() => expect(requestRefresh).toHaveBeenCalled());
   });
 
   it("終わった小プロジェクトのタスクは出さず、0件なら空の表示を出す", async () => {
@@ -204,11 +204,11 @@ describe("自分のタスクの並べ替えと絞り込み", () => {
     fireEvent.click(filter);
     expect(filter).toHaveAttribute("aria-pressed", "true");
     expect(taskNames()).toEqual(["B", "C"]);
-    expect(setPageUpdated).not.toHaveBeenCalled();
+    expect(requestRefresh).not.toHaveBeenCalled();
 
     fireEvent.click(filter);
     expect(taskNames()).toEqual(["B", "A", "C"]);
-    expect(setPageUpdated).toHaveBeenCalledWith(true);
+    expect(requestRefresh).toHaveBeenCalled();
   });
 
   it("別の列を押すと、その列の昇順から始まる", async () => {
@@ -272,7 +272,7 @@ describe("ステータスの変更の分岐", () => {
         color: 1,
       })
     );
-    expect(setPageUpdated).toHaveBeenCalledWith(true);
+    expect(requestRefresh).toHaveBeenCalled();
   });
 });
 

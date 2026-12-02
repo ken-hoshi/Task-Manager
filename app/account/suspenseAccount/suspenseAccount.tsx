@@ -24,7 +24,7 @@ import { getWorkspace } from "@/app/lib/api/getWorkspace";
 const SuspenseAccount: React.FC = () => {
   const router = useRouter();
   const { notificationValue, setNotificationValue } = useNotificationContext();
-  const { pageUpdated, setPageUpdated } = usePageUpdateContext();
+  const { refreshKey } = usePageUpdateContext();
   const { displayWorkspaceId, setDisplayWorkspaceId } =
     useDisplayWorkspaceIdContext();
   const { setBackForm } = useFormContext();
@@ -113,6 +113,8 @@ const SuspenseAccount: React.FC = () => {
           throw new Error("User ID couldn't get.");
         }
       } catch (error) {
+        // 次の読み直しに追い越された読み込みの失敗は、知らせずに捨てる
+        if (ignore) return;
         console.error("Fetch User Data", error);
         setNotificationValue({
           message: "アカウントの情報を読めませんでした。",
@@ -120,14 +122,13 @@ const SuspenseAccount: React.FC = () => {
         });
         router.push("/task");
       }
-      setLoading(false);
+      if (!ignore) setLoading(false);
     })();
-    setPageUpdated(false);
 
     return () => {
       ignore = true;
     };
-  }, [pageUpdated]);
+  }, [refreshKey]);
 
   useSessionTimeout();
 

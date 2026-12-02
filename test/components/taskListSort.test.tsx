@@ -4,7 +4,6 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import TaskList from "@/app/project/taskList/taskList";
 import { genre, statuses, task } from "./taskFixtures";
 
-let pageUpdated = false;
 
 jest.mock("../../app/lib/supabase/client", () => ({
   clientSupabase: require("../helpers/mockSupabase").mockClient,
@@ -16,7 +15,7 @@ jest.mock("@/app/provider/notificationProvider", () => ({
   useNotificationContext: () => ({ setNotificationValue: jest.fn() }),
 }));
 jest.mock("@/app/provider/pageUpdateProvider", () => ({
-  usePageUpdateContext: () => ({ pageUpdated, setPageUpdated: jest.fn() }),
+  usePageUpdateContext: () => ({ requestRefresh: jest.fn() }),
 }));
 jest.mock("@/app/provider/displayWorkspaceIdProvider", () => ({
   useDisplayWorkspaceIdContext: () => ({ displayWorkspaceId: 1 }),
@@ -30,7 +29,6 @@ jest.mock("@/app/component/deleteButton/deleteButton", () => () => null);
 jest.mock("@/app/component/addButton/addButton", () => () => null);
 
 beforeEach(() => {
-  pageUpdated = false;
 });
 
 // ジャンル「設計」に B・C・A を、この順で渡す。列ごとに並びが変わるよう値をずらしてある
@@ -164,7 +162,6 @@ describe("taskList の並べ替え", () => {
     expect(taskNames()).toEqual(["A", "B", "C"]);
 
     // 読み直すと、新しい配列が渡ってくる
-    pageUpdated = true;
     rerender(<TaskList {...props()} />);
     await waitFor(() => expect(taskNames()).toEqual(["A", "B", "C"]));
     expect(sortOf("タスク名")).toBe("ascending");

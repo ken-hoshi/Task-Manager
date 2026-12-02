@@ -15,7 +15,6 @@ import { clientSupabase } from "@/app/lib/supabase/client";
 import { useDisplayWorkspaceIdContext } from "@/app/provider/displayWorkspaceIdProvider";
 import { useFormContext } from "@/app/provider/formProvider";
 import { useNotificationContext } from "@/app/provider/notificationProvider";
-import { usePageUpdateContext } from "@/app/provider/pageUpdateProvider";
 import MemberSection from "./memberSection";
 import TaskGenreSection from "./taskGenreSection";
 import type { ActiveForm, WorkspaceData, WorkspaceMember, WorkspaceTaskGenre } from "./types";
@@ -202,16 +201,11 @@ const WorkspaceSettings: React.FC<WorkspaceSettingsProps> = ({
 // ワークスペースの設定の画面。サイドバーの枠の中に、URL のワークスペースの設定を置く（台帳 決定27）
 const SuspenseEditWorkspace: React.FC = () => {
   const { notificationValue } = useNotificationContext();
-  const { pageUpdated, setPageUpdated } = usePageUpdateContext();
   const searchParams = useSearchParams();
   const paramsWorkspaceId = Number(searchParams.get("workspaceId"));
   const [userId, setUserId] = useState(0);
 
-  // 名前を変えたときの読み直しは、サイドバー（AppShell）が受け取る。この画面は読み直さないので、すぐ戻す
-  useEffect(() => {
-    if (pageUpdated) setPageUpdated(false);
-  }, [pageUpdated]);
-
+  // 名前を変えたときの読み直し（requestRefresh）は、サイドバー（AppShell）が受け取る。この画面は読み直さない
   useSessionTimeout();
 
   return (

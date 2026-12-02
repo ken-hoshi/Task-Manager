@@ -5,7 +5,7 @@ import TaskCalender from "@/app/project/taskCalender/taskCalender";
 import { opsOf, resetSupabaseMock, setResponses } from "../helpers/mockSupabase";
 import { statuses, task } from "./taskFixtures";
 
-const setPageUpdated = jest.fn();
+const requestRefresh = jest.fn();
 const setNotificationValue = jest.fn();
 const push = jest.fn();
 const postMailNotifications = jest.fn(async () => undefined);
@@ -20,7 +20,7 @@ jest.mock("@/app/provider/notificationProvider", () => ({
   useNotificationContext: () => ({ setNotificationValue }),
 }));
 jest.mock("@/app/provider/pageUpdateProvider", () => ({
-  usePageUpdateContext: () => ({ pageUpdated: false, setPageUpdated }),
+  usePageUpdateContext: () => ({ refreshKey: 0, requestRefresh }),
 }));
 jest.mock("@/app/provider/displayWorkspaceIdProvider", () => ({
   useDisplayWorkspaceIdContext: () => ({ displayWorkspaceId: 1 }),
@@ -235,13 +235,13 @@ describe("期間の変更", () => {
     );
     await waitFor(() => expect(button("保存")).toBeEnabled());
     // DB は変わっていないので読み直さない（読み直しの途中に送り直すと、保存後の読み直しが起きず古い表示が残る）
-    expect(setPageUpdated).not.toHaveBeenCalled();
+    expect(requestRefresh).not.toHaveBeenCalled();
 
     fireEvent.click(button("保存"));
     await waitFor(() =>
       expect(setNotificationValue).toHaveBeenCalledWith({ message: "期間を更新しました。", color: 0 })
     );
-    expect(setPageUpdated).toHaveBeenCalledWith(true);
+    expect(requestRefresh).toHaveBeenCalled();
     const updates = opsOf("tasks").filter(([op]) => op === "update");
     expect(updates).toEqual([
       ["update", [{ start_date: ymd(3), deadline_date: ymd(5), number_of_days: 3 }]],
@@ -292,7 +292,7 @@ describe("期間の変更", () => {
     );
     expect(opsOf("tasks")).toContainEqual(["eq", ["id", 1]]);
     await waitFor(() => expect(postMailNotifications).toHaveBeenCalledWith(1, 5, 1, null, null, null, 1, []));
-    expect(setPageUpdated).toHaveBeenCalledWith(true);
+    expect(requestRefresh).toHaveBeenCalled();
   });
 
   it("実績の期間を選んで「保存」すると、tasks の実績の開始・終了・日数を送る", async () => {

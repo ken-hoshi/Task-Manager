@@ -36,7 +36,7 @@ const UserDataEditForm: React.FC<UserDataEditFormProps> = ({
   setSwitchDisplay,
 }) => {
   const { setNotificationValue } = useNotificationContext();
-  const { setPageUpdated } = usePageUpdateContext();
+  const { requestRefresh } = usePageUpdateContext();
 
   const [name, setName] = useState(profileData.name);
   const [password, setPassword] = useState("");
@@ -101,7 +101,7 @@ const UserDataEditForm: React.FC<UserDataEditFormProps> = ({
 
       // 保存できたときだけ、プロフィールへ映して閉じる
       onSaved(name);
-      setPageUpdated(true);
+      requestRefresh();
       setNotificationValue({
         message: "名前を更新しました。",
         color: 0,

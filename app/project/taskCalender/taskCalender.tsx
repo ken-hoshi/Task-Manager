@@ -168,7 +168,7 @@ const TaskCalender: React.FC<TaskCalenderProps> = ({
   >(null);
   const [savingPeriod, setSavingPeriod] = useState(false);
 
-  const { pageUpdated, setPageUpdated } = usePageUpdateContext();
+  const { requestRefresh } = usePageUpdateContext();
   const { setNotificationValue } = useNotificationContext();
   const router = useRouter();
   const fieldId = useId();
@@ -302,7 +302,8 @@ const TaskCalender: React.FC<TaskCalenderProps> = ({
       }
       setDates(dates);
     }
-  }, [pageUpdated, currentMonth, filterMyTasks, displaySmallProjectId]);
+    // 合図ではなく、親が渡すデータを見る（理由は pageUpdateProvider.tsx）
+  }, [currentMonth, filterMyTasks, displaySmallProjectId, taskData, smallProjectTaskGenreData, smallProjectIdList, userId]);
 
   const goToPreviousMonth = () => {
     setCurrentMonth(
@@ -385,7 +386,7 @@ const TaskCalender: React.FC<TaskCalenderProps> = ({
         color: 1,
       });
     }
-    setPageUpdated(true);
+    requestRefresh();
   };
 
   const updateTaskPeriod = async (taskId: number, target: Target) => {
@@ -479,7 +480,7 @@ const TaskCalender: React.FC<TaskCalenderProps> = ({
         return;
       }
 
-      setPageUpdated(true);
+      requestRefresh();
       if (target === Target.task) {
         setUpdateTaskStartDate(null);
         setUpdateTaskEndDate(null);

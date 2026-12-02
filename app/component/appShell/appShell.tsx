@@ -36,25 +36,19 @@ const AppShell: React.FC<AppShellProps> = ({ userId, current, children }) => {
   const { useLogout } = Logout();
   const { displayWorkspaceId, setDisplayWorkspaceId } =
     useDisplayWorkspaceIdContext();
-  const { pageUpdated, setPageUpdated } = usePageUpdateContext();
+  const { refreshKey, requestRefresh } = usePageUpdateContext();
 
   const [workspaces, setWorkspaces] = useState<SidebarWorkspace[]>([]);
   const [workspacesLoaded, setWorkspacesLoaded] = useState(false);
   const [projects, setProjects] = useState<SidebarProject[]>([]);
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [showNotifications, setShowNotifications] = useState(false);
-  // 画面が読み直しを求めた（pageUpdated が true になった）回数。false に戻るときには読み直さない
-  const [refreshCount, setRefreshCount] = useState(0);
 
   const sidebarRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (pageUpdated) setRefreshCount((count) => count + 1);
-  }, [pageUpdated]);
-
   // ワークスペースの名前を変えられるのは設定の画面だけなので、そこでだけ一覧を読み直す
-  const workspaceListRefresh = current?.kind === "workspaceSettings" ? refreshCount : 0;
+  const workspaceListRefresh = current?.kind === "workspaceSettings" ? refreshKey : 0;
 
   useEffect(() => {
     if (!userId) return;
@@ -97,7 +91,7 @@ const AppShell: React.FC<AppShellProps> = ({ userId, current, children }) => {
     return () => {
       ignore = true;
     };
-  }, [displayWorkspaceId, refreshCount]);
+  }, [displayWorkspaceId, refreshKey]);
 
   // 通知は開け閉めと画面の読み直しのたびに読み直す。7日を過ぎた既読の通知は消す（以前のヘッダーの処理と同じ）
   useEffect(() => {
@@ -140,7 +134,7 @@ const AppShell: React.FC<AppShellProps> = ({ userId, current, children }) => {
     return () => {
       ignore = true;
     };
-  }, [userId, displayWorkspaceId, showNotifications, refreshCount]);
+  }, [userId, displayWorkspaceId, showNotifications, refreshKey]);
 
   // 通知の一覧は、外を押すか Escape で閉じる。サイドバーの中は、通知のボタンが開け閉めするので除く
   useEffect(() => {
@@ -177,7 +171,7 @@ const AppShell: React.FC<AppShellProps> = ({ userId, current, children }) => {
       router.push(`/editWorkspace?workspaceId=${workspaceId}`);
     } else if (current?.kind === "tasks") {
       // アカウント画面の中身はワークスペースに関係しないので、読み直さない（書きかけの入力を守る）
-      setPageUpdated(true);
+      requestRefresh();
     }
   };
 

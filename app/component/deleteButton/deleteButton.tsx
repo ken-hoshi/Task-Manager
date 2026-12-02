@@ -27,7 +27,7 @@ const DeleteButton: React.FC<ProjectDeleteButtonProps> = ({
   className,
 }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const { setPageUpdated } = usePageUpdateContext();
+  const { requestRefresh } = usePageUpdateContext();
   const { setNotificationValue } = useNotificationContext();
   const { displayWorkspaceId } = useDisplayWorkspaceIdContext();
 
@@ -179,7 +179,7 @@ const DeleteButton: React.FC<ProjectDeleteButtonProps> = ({
         color: 1,
       });
     }
-    setPageUpdated(true);
+    requestRefresh();
     setIsModalOpen(false);
   };
 
