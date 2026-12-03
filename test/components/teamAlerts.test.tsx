@@ -46,11 +46,11 @@ describe("TeamAlerts", () => {
     expect(screen.getByText("期限が迫っているタスクはありません")).toBeInTheDocument();
   });
 
-  it("チームの表の見出しの行に並べる小さな札では、0件の札も件数を出す", () => {
+  it("ホームのタブの行に並べる小さな札では、0件の札も件数を出す", () => {
     render(<TeamAlerts variant="inline" tasks={[{ small_projects: { isFinished: false }, deadline_date: day(-2), status_id: 1 }]} />);
 
     const list = screen.getByRole("list", { name: "チームの要注意" });
     const items = within(list).getAllByRole("listitem").map((li) => li.textContent);
-    expect(items).toEqual(["期限切れ1件", "2日以内0件"]);
+    expect(items).toEqual(["チームの期限切れ1件", "チームの2日以内0件"]);
   });
 });

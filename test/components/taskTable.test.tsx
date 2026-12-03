@@ -164,7 +164,7 @@ describe("TaskTable の違い", () => {
   });
 });
 
-describe("ホームの表の列と、チームの表のたたみ方", () => {
+describe("ホームの表の列と行", () => {
   it.each(["mine", "team"] as const)("%s の表の行に、プロジェクトと小プロジェクトの名前が出る", async (variant) => {
     await renderTable(variant);
 
@@ -198,22 +198,9 @@ describe("ホームの表の列と、チームの表のたたみ方", () => {
 
   const many = Array.from({ length: 8 }, (_, i) => ({ ...task, id: i + 1, task_name: `T${i + 1}` }));
 
-  it("チームの表は先頭の6件だけを出し、表の最後の行のボタンで残りを開いて、もう一度押すとたたむ", async () => {
-    await renderTable("team", many);
-    expect(taskNames()).toEqual(["T1", "T2", "T3", "T4", "T5", "T6"]);
-
-    const more = screen.getByRole("button", { name: "残り2件を表示" });
-    expect(more).toHaveAttribute("aria-expanded", "false");
-    fireEvent.click(more);
-    expect(taskNames()).toHaveLength(8);
-    expect(more).toHaveAttribute("aria-expanded", "true");
-
-    fireEvent.click(screen.getByRole("button", { name: "先頭の6件だけ表示" }));
-    expect(taskNames()).toHaveLength(6);
-  });
-
-  it("自分の表はたたまず、すべての行を出す", async () => {
-    await renderTable("mine", many);
+  // ホームのタブで表ごとに専用の場所になったので、どちらの表もたたまずに全件を出す
+  it.each(["mine", "team"] as const)("%s の表はたたまず、すべての行を出す", async (variant) => {
+    await renderTable(variant, many);
     expect(taskNames()).toHaveLength(8);
     expect(screen.queryByRole("button", { name: /件を表示$/ })).not.toBeInTheDocument();
   });
