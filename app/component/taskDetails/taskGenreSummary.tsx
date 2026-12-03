@@ -28,7 +28,7 @@ const TaskGenreSummary: React.FC<TaskGenreSummaryProps> = ({ taskGenre }) => {
 
   return (
     <div className="space-y-2">
-      <p className="m-0 font-medium">{taskGenre.taskGenreName}</p>
+      <p className="font-medium">{taskGenre.taskGenreName}</p>
       <dl className="m-0 grid grid-cols-[4rem_1fr] text-sm">
         {rows.map(([label, value]) => (
           <div key={label} className="col-span-2 grid grid-cols-subgrid border-b py-1.5 last:border-0">

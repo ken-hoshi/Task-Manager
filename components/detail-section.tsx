@@ -44,7 +44,7 @@ export function DetailSection({ title, children, level = 3, icon: Icon, tone }: 
 // 欄が空のときの表示。文は今のまま、点線の枠の札にして、見出しや中身と見分けがつくようにする
 export function EmptyValue({ children }: { children: React.ReactNode }) {
   return (
-    <p className="m-0 inline-block rounded-full border border-dashed border-input px-3 py-0.5 text-xs text-muted-foreground">
+    <p className="inline-block rounded-full border border-dashed border-input px-3 py-0.5 text-xs text-muted-foreground">
       {children}
     </p>
   );
