@@ -12,7 +12,7 @@ import NotificationBanner from "../component/notificationBanner/notificationBann
 import { fetchTasksData } from "../lib/api/fetchTasksData";
 import { getStatus } from "../lib/api/getStatus";
 import Loading from "../component/loading/loading";
-import TaskTable from "./taskTable/taskTable";
+import HomeTaskTabs from "./homeTaskTabs/homeTaskTabs";
 import TeamAlerts from "./teamAlerts/teamAlerts";
 import ProjectList, {
   type AttachedFiles,
@@ -315,36 +315,22 @@ const Task: React.FC = () => {
                 <h1 className="text-2xl font-semibold tracking-tight">ホーム</h1>
                 {todayLabel && <p className="m-0 text-sm text-muted-foreground">{todayLabel}</p>}
               </div>
-              {/* 主役は自分のタスク。チームの要注意とプロジェクトの進み具合は、仕事が違うので右の列に分ける（台帳 決定34）。
+              {/* 自分のタスクとチームの未完了のタスクはタブで切り替える。チームの要注意とプロジェクトの進み具合は、
+                  仕事が違うので右の列に分ける（台帳 決定34）。
                   幅 1280px（xl）未満では本体の幅が足りないので、右の列の中身を本体の下に並べる */}
               <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_18rem] xl:items-start xl:gap-8">
-                <div className="min-w-0 space-y-10">
-                  <TaskTable
-                    variant="mine"
-                    title="自分のタスク"
-                    description="自分が担当しているタスクです。"
-                    tasks={myTasks}
+                <div className="min-w-0">
+                  <HomeTaskTabs
+                    myTasks={myTasks}
+                    teamTasks={notYetCompletedTasks}
                     userId={userId}
                     statuses={statuses}
-                  />
-                  <TaskTable
-                    variant="team"
-                    title="チームの未完了のタスク"
-                    description="締切の近い順に、チーム全員の未完了のタスクを出します。"
-                    tasks={notYetCompletedTasks}
-                    userId={userId}
-                    statuses={statuses}
-                    headerExtra={
-                      // 幅 1280px 未満では右の列が表の下に回るので、遅れの件数だけをこの表の見出しの行に出す
-                      <div className="xl:hidden">
-                        <TeamAlerts tasks={notYetCompletedTasks} variant="inline" />
-                      </div>
-                    }
                   />
                 </div>
                 {/* 右の列。中の区画がそれぞれ見出しで名前を持つので、列そのものには名前を付けない
-                    （狭い幅ではプロジェクトだけになり、「チームとプロジェクト」という名前が合わなくなるため） */}
-                <div className="grid items-start gap-6">
+                    （狭い幅ではプロジェクトだけになり、「チームとプロジェクト」という名前が合わなくなるため）。
+                    2列のときは左に仕切り線を引き、本体と右の列の境目を見せる */}
+                <div className="grid content-start items-start gap-6 xl:self-stretch xl:border-l xl:pl-8">
                   <div className="hidden xl:block">
                     <TeamAlerts tasks={notYetCompletedTasks} />
                   </div>

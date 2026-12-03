@@ -7,7 +7,6 @@ import {
   ArrowUp,
   ArrowUpDown,
   CalendarDays,
-  ChevronDown,
   ChevronRight,
   ListFilter,
   ListTodo,
@@ -74,12 +73,9 @@ interface TaskTableProps {
   tasks: TaskRow[];
   userId: number;
   statuses: StatusProps[];
-  // 見出しの行の右に添えるもの（ホームの狭い幅で、チームの表にチームの要注意の札を出す）
-  headerExtra?: React.ReactNode;
+  // 表に出している件数を親（ホームのタブ）へ渡す。「未完了だけ表示」で変わるので、表の側で数える
+  onCountChange?: (count: number) => void;
 }
-
-// チームの表は脇役なので、締切の近い順の先頭だけを出し、残りは表の最後の行のボタンで開く
-const TEAM_PREVIEW = 6;
 
 // 期限が近い・過ぎた締切に添える短い言葉。色だけでなく「今日」「2日超過」で急ぎの度合いを分ける。
 // 日数は isDeadlineNear と同じ daysUntilDeadline で数え、色・要注意の件数と境目をそろえる
@@ -89,6 +85,13 @@ const deadlineHint = (deadline: string) => {
   if (diff === 0) return "今日";
   if (diff === 1) return "明日";
   return `${diff}日後`;
+};
+
+// 表に出すタスク（終わった小プロジェクトのタスクは出さない。絞り込み中は未完了だけ）。
+// ホームのタブの件数も、表が数え終わるまではこれで数える
+export const filterVisibleTasks = (tasks: TaskRow[], onlyNotCompleted: boolean) => {
+  const unfinished = tasks.filter((task) => !task.small_projects.isFinished);
+  return onlyNotCompleted ? unfinished.filter(isUnfinished) : unfinished;
 };
 
 type SortableKey = Extract<TaskSortKey, "task_name" | "status_id" | "deadline_date">;
@@ -114,7 +117,7 @@ const TaskTable: React.FC<TaskTableProps> = ({
   tasks,
   userId,
   statuses,
-  headerExtra,
+  onCountChange,
 }) => {
   const { setNotificationValue } = useNotificationContext();
   const { requestRefresh } = usePageUpdateContext();
@@ -128,17 +131,16 @@ const TaskTable: React.FC<TaskTableProps> = ({
   const [attachedFileList, setAttachedFileList] = useState<AttachedFileProps[]>([]);
 
   const isMine = variant === "mine";
-  const [showAllTeam, setShowAllTeam] = useState(false);
 
-  // 終わった小プロジェクトのタスクは出さない。絞り込み中は未完了だけ
   const visibleTasks = useMemo(() => {
-    const unfinished = tasks.filter((task) => !task.small_projects.isFinished);
-    const filtered = onlyNotCompleted
-      ? unfinished.filter(isUnfinished)
-      : unfinished;
+    const filtered = filterVisibleTasks(tasks, onlyNotCompleted);
     if (sort.step === 0) return filtered;
     return sortTasks(filtered, sort.key, sort.step === 1 ? 0 : 1);
   }, [tasks, onlyNotCompleted, sort]);
+
+  useEffect(() => {
+    onCountChange?.(visibleTasks.length);
+  }, [visibleTasks.length, onCountChange]);
 
   // 一覧から消えたタスク（完了にした・削除した）の開閉の状態は捨てる。未完了に戻したとき開いたまま出てこないように
   useEffect(() => {
@@ -243,24 +245,16 @@ const TaskTable: React.FC<TaskTableProps> = ({
   const columnCount = isMine ? 6 : 5;
 
   return (
-    // 見出しはどの区画も面の外に置く。自分のタスクはホームの主役なので、表だけを白い面に載せ、
-    // チームの表は地の上のまま脇役にする（台帳 決定34）
+    // ホームのタブの中身。説明とボタンを上に置き、表は自分のタスクもチームのタスクも白い面に載せる（台帳 決定34）
     <section aria-labelledby={`task-table-${variant}`} className="text-sm">
       <header className="flex flex-wrap items-end justify-between gap-3 pb-3">
         <div className="min-w-0">
-          <h2
-            id={`task-table-${variant}`}
-            className={cn(
-              "m-0 flex items-center gap-2 font-semibold tracking-tight",
-              isMine ? "text-lg" : "text-base"
-            )}
-          >
+          {/* 表の名前はホームのタブの文字が見せるので、見出しは見出しで移動する人のための読み上げ用だけにする */}
+          <h2 id={`task-table-${variant}`} className="sr-only">
             {title}
-            <span className="rounded-full bg-card px-2 text-xs font-medium text-muted-foreground tabular-nums ring-1 ring-border">
-              {visibleTasks.length}
-            </span>
+            （{visibleTasks.length}件）
           </h2>
-          <p className="m-0 mt-0.5 text-xs text-muted-foreground">{description}</p>
+          <p className="m-0 text-xs text-muted-foreground">{description}</p>
         </div>
         {isMine && (
           <div className="flex items-center gap-2">
@@ -281,16 +275,15 @@ const TaskTable: React.FC<TaskTableProps> = ({
             />
           </div>
         )}
-        {headerExtra}
       </header>
 
       {/* 表は自分の幅（コンテナクエリ）で列を詰める。表が 64rem 未満なら（ホームが2列のときの多くの幅）、
           プロジェクトの列を隠してタスク名の下に添え、自分のタスクの担当者は頭文字の丸だけにする。
           広い形の固定の列は合わせて約 46rem あり、64rem 未満で戻すとタスク名の列が潰れるため（台帳 決定34） */}
-      <div className={cn("@container", isMine && "overflow-hidden rounded-xl border bg-card")}>
+      <div className="@container overflow-hidden rounded-xl border bg-card">
       {visibleTasks.length === 0 ? (
         <EmptyState
-          compact={isMine}
+          compact
           icon={ListTodo}
           title={onlyNotCompleted ? "未完了のタスクはありません" : "タスクはありません"}
           description={
@@ -302,13 +295,13 @@ const TaskTable: React.FC<TaskTableProps> = ({
           }
         />
       ) : (
-        <div className={cn("overflow-x-auto", !isMine && "border-y")}>
+        <div className="overflow-x-auto">
           <table className="w-full min-w-[36rem] table-fixed border-collapse">
-            {/* 自分のタスクとチームのタスクの表を上下に並べたとき、列の頭がそろうよう幅を決めておく。
+            {/* ホームのタブを切り替えても列の頭がそろうよう、2つの表の列の幅を決めておく。
                 チームの表は操作の列が無いので、その分を担当者の列に足して合計をそろえる */}
             <colgroup>
               <col />
-              {/* プロジェクトの列は、狭い幅では消さずに幅0にする。消すと見える列が減り、詳細の行と最後の行の colSpan が
+              {/* プロジェクトの列は、狭い幅では消さずに幅0にする。消すと見える列が減り、詳細の行の colSpan が
                   名前の無い列を作ってタスク名の列を潰す */}
               <col className="w-0 @5xl:w-44" />
               <col className="w-28 @5xl:w-32" />
@@ -362,7 +355,7 @@ const TaskTable: React.FC<TaskTableProps> = ({
               </tr>
             </thead>
             <tbody>
-              {(isMine || showAllTeam ? visibleTasks : visibleTasks.slice(0, TEAM_PREVIEW)).map((task) => {
+              {visibleTasks.map((task) => {
                 const isOpen = openTaskIds.has(task.id);
                 const deadlineStatus = isDeadlineNear(task.deadline_date, task.status_id);
                 const detailsId = `task-details-${variant}-${task.id}`;
@@ -546,29 +539,6 @@ const TaskTable: React.FC<TaskTableProps> = ({
                 );
               })}
             </tbody>
-            {!isMine && visibleTasks.length > TEAM_PREVIEW && (
-              <tfoot>
-                <tr className="border-t">
-                  <td colSpan={columnCount} className="py-1.5 pl-1.5">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-primary hover:text-primary"
-                      aria-expanded={showAllTeam}
-                      onClick={() => setShowAllTeam(!showAllTeam)}
-                    >
-                      <ChevronDown
-                        className={cn("size-4 transition-transform", showAllTeam && "rotate-180")}
-                        aria-hidden
-                      />
-                      {showAllTeam
-                        ? `先頭の${TEAM_PREVIEW}件だけ表示`
-                        : `残り${visibleTasks.length - TEAM_PREVIEW}件を表示`}
-                    </Button>
-                  </td>
-                </tr>
-              </tfoot>
-            )}
           </table>
         </div>
       )}

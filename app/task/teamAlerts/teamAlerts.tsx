@@ -5,7 +5,7 @@ import { isDeadlineNear } from "@/app/lib/isDeadlineNear";
 interface TeamAlertsProps {
   // チームの未完了のタスク（ホームの表に渡すものと同じ配列）
   tasks: { deadline_date: string; status_id: number; small_projects: { isFinished: boolean } }[];
-  // "panel"：右の列のカード。"inline"：幅 1536px 未満で、チームの表の見出しの行に並べる小さな札
+  // "panel"：右の列のカード。"inline"：幅 1280px 未満で、ホームのタブの行に並べる小さな札
   variant?: "panel" | "inline";
 }
 
@@ -33,7 +33,7 @@ const TeamAlerts: React.FC<TeamAlertsProps> = ({ tasks: allTasks, variant = "pan
             )}
           >
             <AlarmClock className="size-3.5" aria-hidden />
-            {label}
+            チームの{label}
             <span className="font-semibold tabular-nums">{count}件</span>
           </li>
         ))}
