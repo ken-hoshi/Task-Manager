@@ -73,9 +73,9 @@ const TaskDetails: React.FC<TaskDetailsProps> = ({
 
   return (
     // 表に外枠のカードが無いので、行の下に引っ込めた白い面にして、詳細の始まりと終わりを地との差で見せる
-    <div className="mx-3 mt-1 mb-3 space-y-5 rounded-lg border bg-card px-6 py-5">
+    <div className="mx-3 mt-1 mb-3 space-y-7 rounded-lg border bg-card px-8 py-7">
       {/* 要点の札の帯。プロジェクト・期間と締切の状態・担当を、色の付いた札で並べる */}
-      <ul aria-label="タスクの要点" className="m-0 flex max-w-5xl list-none flex-wrap gap-2 border-b p-0 pb-4">
+      <ul aria-label="タスクの要点" className="flex max-w-5xl list-none flex-wrap gap-2.5 border-b p-0 pb-6">
         {showProject && (
           <li className="inline-flex items-center gap-1.5 rounded-full bg-tag-indigo-soft px-3 py-1 text-xs font-medium text-tag-indigo">
             <FolderKanban className="size-3.5" aria-hidden />
@@ -113,7 +113,7 @@ const TaskDetails: React.FC<TaskDetailsProps> = ({
       </ul>
 
       {/* 広い画面で左右の欄が離れすぎないよう、中身の幅に上限を付ける */}
-      <div className="grid max-w-5xl gap-x-10 gap-y-6 md:grid-cols-2">
+      <div className="grid max-w-5xl gap-x-12 gap-y-9 md:grid-cols-2">
         <DetailSection level={headingLevel} title="ジャンル" icon={Tag} tone="indigo">
           <TaskGenreSummary taskGenre={taskGenre} />
         </DetailSection>
@@ -190,7 +190,7 @@ const TaskDetails: React.FC<TaskDetailsProps> = ({
         </DetailSection>
       </div>
 
-      <div className="max-w-5xl border-t pt-5">
+      <div className="max-w-5xl border-t pt-7">
         <DetailSection level={headingLevel} title="コメント" icon={MessageSquare} tone="teal">
           <Comment userId={userId} taskId={task.id} />
         </DetailSection>

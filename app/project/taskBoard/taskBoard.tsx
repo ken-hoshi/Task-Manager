@@ -276,7 +276,7 @@ const TaskCard: React.FC<{
         <div
           id={detailsId}
           data-no-drag
-          className="cursor-auto space-y-3 border-t bg-muted/40 px-3 py-3 select-text"
+          className="cursor-auto space-y-4 border-t bg-muted/40 px-3.5 py-4 select-text"
         >
           <DetailSection level={4} title="詳細" icon={FileText} tone="pink">
             {task.details ? (

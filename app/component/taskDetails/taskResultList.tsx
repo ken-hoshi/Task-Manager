@@ -36,7 +36,7 @@ const TaskResultList: React.FC<TaskResultListProps> = ({
   return (
     <div className="space-y-2">
       <div className="space-y-1.5">
-        <p className="m-0 flex items-baseline gap-1 text-sm">
+        <p className="flex items-baseline gap-1 text-sm">
           <span className="text-muted-foreground">実績</span>
           <span
             className={cn(

@@ -41,6 +41,14 @@ interface StatusProps {
 }
 
 const Task: React.FC = () => {
+  // 見出しに添える今日の日付。サーバーとブラウザの時刻のずれで表示が食い違わないよう、描画のあとに決める
+  const [todayLabel, setTodayLabel] = useState("");
+  useEffect(() => {
+    setTodayLabel(
+      new Date().toLocaleDateString("ja-JP", { month: "long", day: "numeric", weekday: "short" })
+    );
+  }, []);
+
   const [userId, setUserId] = useState(0);
   const [loading, setLoading] = useState(true);
   const [statuses, setStatuses] = useState<StatusProps[]>([]);
@@ -301,16 +309,11 @@ const Task: React.FC = () => {
       ) : (
         <div className="relative min-h-full">
           <div className="mx-auto max-w-[96rem] space-y-10 px-8 pt-8 pb-24">
-              <h1 className="text-2xl font-semibold tracking-tight">タスク</h1>
-              <ProjectList
-                projectDataArray={projectDataArray}
-                smallProjectDataArray={smallProjectDataArray}
-                smallProjectMemberDataArray={smallProjectMemberDataArray}
-                smallProjectStatusDataArray={smallProjectStatusDataArray}
-                smallProjectTaskGenreArray={smallProjectTaskGenreArray}
-                attachedFileDataArray={attachedFileDataArray}
-                userId={userId}
-              />
+              {/* プロジェクトも含む全体の入口なので「ホーム」と呼ぶ（台帳 決定33）。並びは自分のタスク → チーム → プロジェクト */}
+              <div className="flex items-baseline gap-3">
+                <h1 className="text-2xl font-semibold tracking-tight">ホーム</h1>
+                {todayLabel && <p className="m-0 text-sm text-muted-foreground">{todayLabel}</p>}
+              </div>
               <TaskTable
                 variant="mine"
                 title="自分のタスク"
@@ -326,6 +329,15 @@ const Task: React.FC = () => {
                 tasks={notYetCompletedTasks}
                 userId={userId}
                 statuses={statuses}
+              />
+              <ProjectList
+                projectDataArray={projectDataArray}
+                smallProjectDataArray={smallProjectDataArray}
+                smallProjectMemberDataArray={smallProjectMemberDataArray}
+                smallProjectStatusDataArray={smallProjectStatusDataArray}
+                smallProjectTaskGenreArray={smallProjectTaskGenreArray}
+                attachedFileDataArray={attachedFileDataArray}
+                userId={userId}
               />
           </div>
           {/* プロジェクト画面と同じく、右下に置く */}

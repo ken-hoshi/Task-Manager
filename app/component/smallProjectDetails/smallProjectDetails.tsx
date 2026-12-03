@@ -32,7 +32,7 @@ const SmallProjectDetails: React.FC<SmallProjectDetailsProps> = ({
   details,
   attachedFiles,
 }) => (
-  <div className="grid max-w-5xl gap-x-10 gap-y-6 px-6 py-5 md:grid-cols-2">
+  <div className="grid max-w-5xl gap-x-12 gap-y-9 px-8 py-7 md:grid-cols-2">
     <DetailSection title="メンバー" icon={UsersRound} tone="teal">
       {members.length > 0 ? (
         <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">

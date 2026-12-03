@@ -4,6 +4,7 @@ import {
   Bell,
   ChevronsUpDown,
   FolderKanban,
+  House,
   ListTodo,
   LogOut,
   Settings,
@@ -139,8 +140,8 @@ export function AppSidebar({
           aria-current={isTasksCurrent ? "page" : undefined}
           onClick={onOpenTasks}
         >
-          <ListTodo className="size-4" aria-hidden />
-          タスク
+          <House className="size-4" aria-hidden />
+          ホーム
         </Button>
 
         <p className="mt-6 mb-1.5 px-2 text-xs font-medium text-sidebar-muted-foreground">
