@@ -5,12 +5,6 @@
 /* ダークモードは作っていない。shadcn/ui の dark: の色が OS の設定で効かないよう、.dark のクラスがあるときだけにする */
 @custom-variant dark (&:is(.dark *));
 
-/* ホームを2列にする幅（1800px）。min-[1800px] のような px の書き方は xl: などの rem の区切りより前に出力され、
-   xl: の指定に負けるので、rem の区切りとして名前を付ける */
-@theme {
-  --breakpoint-3xl: 112.5rem;
-}
-
 /* Tailwind のクラスに渡す色・角丸・書体。値は下の :root で決める */
 @theme inline {
   --font-sans: var(--font-noto-sans-jp), ui-sans-serif, system-ui, sans-serif;

@@ -73,7 +73,7 @@ const TaskDetails: React.FC<TaskDetailsProps> = ({
 
   return (
     // 表に外枠のカードが無いので、行の下に引っ込めた白い面にして、詳細の始まりと終わりを地との差で見せる
-    <div className="mx-3 mt-1 mb-3 space-y-7 rounded-lg border bg-card px-8 py-7">
+    <div className="@container mx-3 mt-1 mb-3 space-y-7 rounded-lg border bg-card px-8 py-7">
       {/* 要点の札の帯。プロジェクト・期間と締切の状態・担当を、色の付いた札で並べる */}
       <ul aria-label="タスクの要点" className="flex max-w-5xl list-none flex-wrap gap-2.5 border-b p-0 pb-6">
         {showProject && (
@@ -113,7 +113,8 @@ const TaskDetails: React.FC<TaskDetailsProps> = ({
       </ul>
 
       {/* 広い画面で左右の欄が離れすぎないよう、中身の幅に上限を付ける */}
-      <div className="grid max-w-5xl gap-x-12 gap-y-9 md:grid-cols-2">
+      {/* 欄を2列に並べるかは、画面ではなくこの面の幅で決める（ホームが2列のとき、表と詳細は細くなる） */}
+      <div className="grid max-w-5xl gap-x-12 gap-y-9 @2xl:grid-cols-2">
         <DetailSection level={headingLevel} title="ジャンル" icon={Tag} tone="indigo">
           <TaskGenreSummary taskGenre={taskGenre} />
         </DetailSection>

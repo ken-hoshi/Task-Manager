@@ -140,7 +140,8 @@ const ProjectList: React.FC<ProjectListProps> = ({
             {visibleProjects.length}件）
           </span>
         </h2>
-        <AddButton target={0} userId={userId} label="プロジェクトを追加" />
+        {/* 右の列は幅が狭いので、見える文字は「追加」にし、読み上げの名前で何を追加するかを伝える */}
+        <AddButton target={0} userId={userId} label="追加" accessibleName="プロジェクトを追加" />
       </header>
       <Button
         variant={showFinished ? "secondary" : "ghost"}
@@ -166,7 +167,7 @@ const ProjectList: React.FC<ProjectListProps> = ({
           />
         </div>
       ) : (
-        <ul className="grid list-none gap-3 p-0 sm:grid-cols-2 xl:grid-cols-3 3xl:grid-cols-1">
+        <ul className="grid list-none gap-3 p-0 sm:grid-cols-2 xl:grid-cols-1">
           {visibleProjects.map((project) => {
             const total = totalStatusOf(project.id);
             const all = total.notStarted + total.processing + total.completed;
