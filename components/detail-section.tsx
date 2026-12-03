@@ -26,8 +26,8 @@ interface DetailSectionProps {
 export function DetailSection({ title, children, level = 3, icon: Icon, tone }: DetailSectionProps) {
   const Heading = level === 4 ? "h4" : "h3";
   return (
-    <section className="space-y-2.5">
-      <Heading className="m-0 flex items-center gap-2 text-sm font-semibold text-foreground">
+    <section className="space-y-3.5">
+      <Heading className="flex items-center gap-2 text-sm font-semibold text-foreground">
         <span
           aria-hidden
           className={cn("flex size-6 shrink-0 items-center justify-center rounded-md", DETAIL_TONE_CLASSES[tone])}
@@ -44,7 +44,7 @@ export function DetailSection({ title, children, level = 3, icon: Icon, tone }: 
 // 欄が空のときの表示。文は今のまま、点線の枠の札にして、見出しや中身と見分けがつくようにする
 export function EmptyValue({ children }: { children: React.ReactNode }) {
   return (
-    <p className="m-0 inline-block rounded-full border border-dashed border-input px-3 py-0.5 text-xs text-muted-foreground">
+    <p className="inline-block rounded-full border border-dashed border-input px-3 py-0.5 text-xs text-muted-foreground">
       {children}
     </p>
   );

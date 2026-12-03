@@ -182,9 +182,9 @@ const Comment: React.FC<CommentProps> = ({ userId, taskId }) => {
 
   return (
     // 広い面でも読みやすいよう、一覧と書く欄の幅に上限を付ける
-    <div className="max-w-3xl space-y-4 text-left">
+    <div className="max-w-3xl space-y-5 text-left">
       {commentData.length > 0 ? (
-        <ul className="m-0 list-none space-y-4 p-0">
+        <ul className="list-none space-y-5 p-0">
           {commentData.map((comment, index) => {
             const mine = comment.user_id === userId;
             const editing = openEditFormJudgeArray[index];
@@ -231,7 +231,7 @@ const Comment: React.FC<CommentProps> = ({ userId, taskId }) => {
                 <div
                   className={cn(
                     // 本文の面は文の長さに合わせて縮め、長い文だけ欄の幅まで広げる
-                    "mt-1.5 ml-8 w-fit max-w-[calc(100%-2rem)] rounded-lg px-3 py-2 text-sm whitespace-pre-wrap text-foreground [overflow-wrap:anywhere]",
+                    "mt-2 ml-8 w-fit max-w-[calc(100%-2rem)] rounded-lg px-3 py-2 text-sm whitespace-pre-wrap text-foreground [overflow-wrap:anywhere]",
                     comment.isDeleted
                       ? "bg-muted/50 text-muted-foreground"
                       : mine
@@ -271,7 +271,7 @@ const Comment: React.FC<CommentProps> = ({ userId, taskId }) => {
         <EmptyValue>コメントはありません</EmptyValue>
       )}
 
-      <form onSubmit={(e) => handleSubmit(e, taskId)} className="flex items-end gap-2 border-t pt-4">
+      <form onSubmit={(e) => handleSubmit(e, taskId)} className="flex items-end gap-2 border-t pt-5">
         <Textarea
           ref={newCommentRef}
           aria-label="コメント"

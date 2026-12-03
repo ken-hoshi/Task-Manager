@@ -49,7 +49,7 @@ describe("AppSidebar", () => {
       screen.getByRole("button", { name: "ワークスペースを切り替える: 開発チーム" })
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "検索画面の改修" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "タスク" })).toHaveAttribute(
+    expect(screen.getByRole("button", { name: "ホーム" })).toHaveAttribute(
       "aria-current",
       "page"
     );
@@ -106,7 +106,7 @@ describe("AppSidebar", () => {
       "aria-current",
       "page"
     );
-    expect(screen.getByRole("button", { name: "タスク" })).not.toHaveAttribute(
+    expect(screen.getByRole("button", { name: "ホーム" })).not.toHaveAttribute(
       "aria-current"
     );
   });
@@ -114,7 +114,7 @@ describe("AppSidebar", () => {
   it("タスクでもプロジェクトでもない画面では、どれも今いる画面として示さない", () => {
     renderSidebar({ current: null });
 
-    expect(screen.getByRole("button", { name: "タスク" })).not.toHaveAttribute(
+    expect(screen.getByRole("button", { name: "ホーム" })).not.toHaveAttribute(
       "aria-current"
     );
   });
