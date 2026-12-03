@@ -343,8 +343,9 @@ const Task: React.FC = () => {
                   />
                 </div>
                 {/* 右の列。中の区画がそれぞれ見出しで名前を持つので、列そのものには名前を付けない
-                    （狭い幅ではプロジェクトだけになり、「チームとプロジェクト」という名前が合わなくなるため） */}
-                <div className="grid items-start gap-6">
+                    （狭い幅ではプロジェクトだけになり、「チームとプロジェクト」という名前が合わなくなるため）。
+                    2列のときは左に仕切り線を引き、本体と右の列の境目を見せる */}
+                <div className="grid content-start items-start gap-6 xl:self-stretch xl:border-l xl:pl-8">
                   <div className="hidden xl:block">
                     <TeamAlerts tasks={notYetCompletedTasks} />
                   </div>
