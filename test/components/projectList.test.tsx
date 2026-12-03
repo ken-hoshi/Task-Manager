@@ -93,7 +93,8 @@ describe("ProjectList", () => {
 
     expect(within(projectCard("検索画面")).getByRole("button", { name: "「検索画面」を編集" })).toBeInTheDocument();
     expect(within(projectCard("検索画面")).getByRole("button", { name: "「検索画面」を削除" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "プロジェクトを追加" })).toBeInTheDocument();
+    // 右の列は狭いので、見える文字は「追加」にし、読み上げの名前で何を追加するかを伝える
+    expect(screen.getByRole("button", { name: "プロジェクトを追加" })).toHaveTextContent("追加");
   });
 
   it("ホームでは小プロジェクトの詳細と「完了にする」を出さない", async () => {

@@ -316,8 +316,8 @@ const Task: React.FC = () => {
                 {todayLabel && <p className="m-0 text-sm text-muted-foreground">{todayLabel}</p>}
               </div>
               {/* 主役は自分のタスク。チームの要注意とプロジェクトの進み具合は、仕事が違うので右の列に分ける（台帳 決定34）。
-                  幅 1536px 未満では本体の幅が足りず表が横にスクロールするので、右の列の中身を本体の下に並べる */}
-              <div className="grid gap-10 3xl:grid-cols-[minmax(0,1fr)_20rem] 3xl:items-start">
+                  幅 1280px（xl）未満では本体の幅が足りないので、右の列の中身を本体の下に並べる */}
+              <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_18rem] xl:items-start xl:gap-8">
                 <div className="min-w-0 space-y-10">
                   <TaskTable
                     variant="mine"
@@ -335,8 +335,8 @@ const Task: React.FC = () => {
                     userId={userId}
                     statuses={statuses}
                     headerExtra={
-                      // 幅 1800px 未満では右の列が表の下に回るので、遅れの件数だけをこの表の見出しの行に出す
-                      <div className="3xl:hidden">
+                      // 幅 1280px 未満では右の列が表の下に回るので、遅れの件数だけをこの表の見出しの行に出す
+                      <div className="xl:hidden">
                         <TeamAlerts tasks={notYetCompletedTasks} variant="inline" />
                       </div>
                     }
@@ -345,7 +345,7 @@ const Task: React.FC = () => {
                 {/* 右の列。中の区画がそれぞれ見出しで名前を持つので、列そのものには名前を付けない
                     （狭い幅ではプロジェクトだけになり、「チームとプロジェクト」という名前が合わなくなるため） */}
                 <div className="grid items-start gap-6">
-                  <div className="hidden 3xl:block">
+                  <div className="hidden xl:block">
                     <TeamAlerts tasks={notYetCompletedTasks} />
                   </div>
                   <ProjectList

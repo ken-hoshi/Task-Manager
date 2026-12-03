@@ -169,8 +169,10 @@ describe("ホームの表の列と、チームの表のたたみ方", () => {
     await renderTable(variant);
 
     expect(screen.getByRole("columnheader", { name: "プロジェクト" })).toBeInTheDocument();
-    expect(within(rowOf("画面")).getByText("P")).toBeInTheDocument();
-    expect(within(rowOf("画面")).getByText("SP")).toBeInTheDocument();
+    // プロジェクトの列のセルが名前を持つ。狭い幅でタスク名の下に添える文字は、二重に読まれないよう読み上げから外す
+    const projectCell = within(rowOf("画面")).getAllByRole("cell")[1];
+    expect(projectCell).toHaveTextContent("PSP");
+    expect(within(rowOf("画面")).getByText("P ／ SP")).toHaveAttribute("aria-hidden", "true");
   });
 
   it("期限が近い・過ぎた締切には「今日」「明日」「2日後」「N日超過」を添え、先の締切には添えない", async () => {

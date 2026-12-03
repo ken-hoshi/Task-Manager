@@ -284,7 +284,10 @@ const TaskTable: React.FC<TaskTableProps> = ({
         {headerExtra}
       </header>
 
-      <div className={cn(isMine && "overflow-hidden rounded-xl border bg-card")}>
+      {/* 表は自分の幅（コンテナクエリ）で列を詰める。表が 64rem 未満なら（ホームが2列のときの多くの幅）、
+          プロジェクトの列を隠してタスク名の下に添え、自分のタスクの担当者は頭文字の丸だけにする。
+          広い形の固定の列は合わせて約 46rem あり、64rem 未満で戻すとタスク名の列が潰れるため（台帳 決定34） */}
+      <div className={cn("@container", isMine && "overflow-hidden rounded-xl border bg-card")}>
       {visibleTasks.length === 0 ? (
         <EmptyState
           compact={isMine}
@@ -300,15 +303,17 @@ const TaskTable: React.FC<TaskTableProps> = ({
         />
       ) : (
         <div className={cn("overflow-x-auto", !isMine && "border-y")}>
-          <table className="w-full min-w-[48rem] table-fixed border-collapse">
+          <table className="w-full min-w-[36rem] table-fixed border-collapse">
             {/* 自分のタスクとチームのタスクの表を上下に並べたとき、列の頭がそろうよう幅を決めておく。
                 チームの表は操作の列が無いので、その分を担当者の列に足して合計をそろえる */}
             <colgroup>
               <col />
-              <col className="w-44" />
-              <col className="w-32" />
-              <col className="w-44" />
-              <col className={isMine ? "w-36" : "w-60"} />
+              {/* プロジェクトの列は、狭い幅では消さずに幅0にする。消すと見える列が減り、詳細の行と最後の行の colSpan が
+                  名前の無い列を作ってタスク名の列を潰す */}
+              <col className="w-0 @5xl:w-44" />
+              <col className="w-28 @5xl:w-32" />
+              <col className="w-48" />
+              <col className={isMine ? "w-12 @5xl:w-36" : "w-36 @5xl:w-60"} />
               {isMine && <col className="w-24" />}
             </colgroup>
             <thead className="text-xs text-muted-foreground">
@@ -339,13 +344,14 @@ const TaskTable: React.FC<TaskTableProps> = ({
                   </th>
                     {/* どの案件のタスクかが分かるよう、タスク名のすぐ右にプロジェクトを出す */}
                     {column.key === "task_name" && (
-                      <th scope="col" className="px-3 py-2 text-left font-medium">
-                        プロジェクト
+                      <th scope="col" className="overflow-hidden px-0 py-2 text-left font-medium @5xl:px-3">
+                        <span className="@max-5xl:sr-only">プロジェクト</span>
                       </th>
                     )}
                   </React.Fragment>
                 ))}
-                <th scope="col" className="px-3 py-2 text-left font-medium">
+                {/* 自分のタスクの担当者の列は、狭い幅では頭文字の丸だけの幅になる。見出しは割らず、右の空いた操作の列へはみ出させる */}
+                <th scope="col" className="px-3 py-2 text-left font-medium whitespace-nowrap">
                   担当者
                 </th>
                 {isMine && (
@@ -390,22 +396,29 @@ const TaskTable: React.FC<TaskTableProps> = ({
                           />
                           <span className="truncate">{task.task_name}</span>
                         </button>
-                      </td>
-                      <td className="px-3 py-2">
-                        <span
-                          className="block truncate text-xs text-foreground/80"
-                          title={task.small_projects.projects.project_name}
-                        >
+                        {/* プロジェクトの列が幅0になる幅では、タスク名の下に添える。読み上げは列のセルが受け持つので、ここは外す */}
+                        <p aria-hidden className="truncate pl-[1.375rem] text-xs text-muted-foreground @5xl:hidden">
                           {task.small_projects.projects.project_name}
-                        </span>
-                        {task.small_projects.small_project_name && (
+                          {task.small_projects.small_project_name && <> ／ {task.small_projects.small_project_name}</>}
+                        </p>
+                      </td>
+                      <td className="overflow-hidden px-0 py-2 @5xl:px-3">
+                        <div className="@max-5xl:sr-only">
                           <span
-                            className="block truncate text-xs text-muted-foreground"
-                            title={task.small_projects.small_project_name}
+                            className="block truncate text-xs text-foreground/80"
+                            title={task.small_projects.projects.project_name}
                           >
-                            {task.small_projects.small_project_name}
+                            {task.small_projects.projects.project_name}
                           </span>
-                        )}
+                          {task.small_projects.small_project_name && (
+                            <span
+                              className="block truncate text-xs text-muted-foreground"
+                              title={task.small_projects.small_project_name}
+                            >
+                              {task.small_projects.small_project_name}
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td className="px-3 py-2">
                         <DropdownMenu>
@@ -455,20 +468,31 @@ const TaskTable: React.FC<TaskTableProps> = ({
                       </td>
                       <td
                         className={cn(
-                          "px-3 py-2 whitespace-nowrap tabular-nums",
+                          // 札（日付と「14日超過」）がセルの右の余白に食い込まないよう、右の余白を詰める
+                          "py-2 pr-2 pl-3 tabular-nums",
                           deadlineStatus === 1 && "font-medium text-deadline-near",
                           deadlineStatus === 2 && "font-medium text-overdue"
                         )}
                       >
-                        <span className={cn("inline-flex items-center gap-1.5", DEADLINE_PILL_CLASSES[deadlineStatus])}>
-                          {deadlineStatus === 0 ? (
-                            <CalendarDays className="size-4 text-muted-foreground" aria-hidden />
-                          ) : (
-                            <AlarmClock className="size-4" aria-hidden />
+                        {/* 「123日超過」のように列に入りきらないときだけ、言葉を札の中で日付の下へ折り返す */}
+                        <span
+                          className={cn(
+                            "inline-flex max-w-full flex-wrap items-center gap-x-1.5",
+                            DEADLINE_PILL_CLASSES[deadlineStatus]
                           )}
-                          {formatDate(task.deadline_date)}
+                        >
+                          <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                            {deadlineStatus === 0 ? (
+                              <CalendarDays className="size-4 text-muted-foreground" aria-hidden />
+                            ) : (
+                              <AlarmClock className="size-4" aria-hidden />
+                            )}
+                            {formatDate(task.deadline_date)}
+                          </span>
                           {deadlineStatus !== 0 && (
-                            <span className="text-xs font-semibold">{deadlineHint(task.deadline_date)}</span>
+                            <span className="text-xs font-semibold whitespace-nowrap">
+                              {deadlineHint(task.deadline_date)}
+                            </span>
                           )}
                           {deadlineStatus === 1 && <span className="sr-only">（期限が近い）</span>}
                           {deadlineStatus === 2 && <span className="sr-only">（期限切れ）</span>}
@@ -477,7 +501,10 @@ const TaskTable: React.FC<TaskTableProps> = ({
                       <td className="px-3 py-2">
                         <span className="flex min-w-0 items-center gap-1.5">
                           <UserAvatar name={task.users.name} />
-                          <span className="truncate">{task.users.name}</span>
+                          {/* 自分のタスクの担当者はどの行も自分なので、狭い幅では名前を読み上げ用だけにする */}
+                          <span className={cn("truncate", isMine && "@max-5xl:sr-only")}>
+                            {task.users.name}
+                          </span>
                         </span>
                       </td>
                       {isMine && (
