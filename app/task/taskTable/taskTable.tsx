@@ -7,6 +7,7 @@ import {
   ArrowUp,
   ArrowUpDown,
   CalendarDays,
+  ChevronDown,
   ChevronRight,
   ListFilter,
   ListTodo,
@@ -32,7 +33,7 @@ import { clientSupabase } from "@/app/lib/supabase/client";
 import { fetchAttachedFiles } from "@/app/lib/api/fetchAttachedFiles";
 import { getTaskGenreData } from "@/app/lib/api/getTaskGenreData";
 import { formatDate } from "@/app/lib/formatDateTime";
-import { isDeadlineNear } from "@/app/lib/isDeadlineNear";
+import { daysUntilDeadline, isDeadlineNear } from "@/app/lib/isDeadlineNear";
 import { postMailNotifications } from "@/app/lib/postMailNotifications";
 import { sortTasks, type TaskSortKey } from "@/app/lib/sortTasks";
 import { isUnfinished, TASK_STATUS_DOT_CLASSES, TASK_STATUS_PILL_CLASSES, DEADLINE_PILL_CLASSES, taskStatusLabel } from "@/app/lib/taskStatus";
@@ -73,7 +74,22 @@ interface TaskTableProps {
   tasks: TaskRow[];
   userId: number;
   statuses: StatusProps[];
+  // 見出しの行の右に添えるもの（ホームの狭い幅で、チームの表にチームの要注意の札を出す）
+  headerExtra?: React.ReactNode;
 }
+
+// チームの表は脇役なので、締切の近い順の先頭だけを出し、残りは表の最後の行のボタンで開く
+const TEAM_PREVIEW = 6;
+
+// 期限が近い・過ぎた締切に添える短い言葉。色だけでなく「今日」「2日超過」で急ぎの度合いを分ける。
+// 日数は isDeadlineNear と同じ daysUntilDeadline で数え、色・要注意の件数と境目をそろえる
+const deadlineHint = (deadline: string) => {
+  const diff = daysUntilDeadline(deadline);
+  if (diff < 0) return `${-diff}日超過`;
+  if (diff === 0) return "今日";
+  if (diff === 1) return "明日";
+  return `${diff}日後`;
+};
 
 type SortableKey = Extract<TaskSortKey, "task_name" | "status_id" | "deadline_date">;
 
@@ -98,6 +114,7 @@ const TaskTable: React.FC<TaskTableProps> = ({
   tasks,
   userId,
   statuses,
+  headerExtra,
 }) => {
   const { setNotificationValue } = useNotificationContext();
   const { requestRefresh } = usePageUpdateContext();
@@ -111,6 +128,7 @@ const TaskTable: React.FC<TaskTableProps> = ({
   const [attachedFileList, setAttachedFileList] = useState<AttachedFileProps[]>([]);
 
   const isMine = variant === "mine";
+  const [showAllTeam, setShowAllTeam] = useState(false);
 
   // 終わった小プロジェクトのタスクは出さない。絞り込み中は未完了だけ
   const visibleTasks = useMemo(() => {
@@ -222,18 +240,20 @@ const TaskTable: React.FC<TaskTableProps> = ({
     return sort.step === 1 ? ("ascending" as const) : ("descending" as const);
   };
 
-  const columnCount = isMine ? 5 : 4;
+  const columnCount = isMine ? 6 : 5;
 
   return (
-    <section
-      aria-labelledby={`task-table-${variant}`}
-      className="text-sm"
-    >
+    // 見出しはどの区画も面の外に置く。自分のタスクはホームの主役なので、表だけを白い面に載せ、
+    // チームの表は地の上のまま脇役にする（台帳 決定34）
+    <section aria-labelledby={`task-table-${variant}`} className="text-sm">
       <header className="flex flex-wrap items-end justify-between gap-3 pb-3">
         <div className="min-w-0">
           <h2
             id={`task-table-${variant}`}
-            className="m-0 flex items-center gap-2 text-lg font-semibold tracking-tight"
+            className={cn(
+              "m-0 flex items-center gap-2 font-semibold tracking-tight",
+              isMine ? "text-lg" : "text-base"
+            )}
           >
             {title}
             <span className="rounded-full bg-card px-2 text-xs font-medium text-muted-foreground tabular-nums ring-1 ring-border">
@@ -261,10 +281,13 @@ const TaskTable: React.FC<TaskTableProps> = ({
             />
           </div>
         )}
+        {headerExtra}
       </header>
 
+      <div className={cn(isMine && "overflow-hidden rounded-xl border bg-card")}>
       {visibleTasks.length === 0 ? (
         <EmptyState
+          compact={isMine}
           icon={ListTodo}
           title={onlyNotCompleted ? "未完了のタスクはありません" : "タスクはありません"}
           description={
@@ -276,27 +299,29 @@ const TaskTable: React.FC<TaskTableProps> = ({
           }
         />
       ) : (
-        <div className="overflow-x-auto border-y">
+        <div className={cn("overflow-x-auto", !isMine && "border-y")}>
           <table className="w-full min-w-[48rem] table-fixed border-collapse">
             {/* 自分のタスクとチームのタスクの表を上下に並べたとき、列の頭がそろうよう幅を決めておく。
                 チームの表は操作の列が無いので、その分を担当者の列に足して合計をそろえる */}
             <colgroup>
               <col />
+              <col className="w-44" />
               <col className="w-32" />
-              <col className="w-36" />
-              <col className={isMine ? "w-40" : "w-64"} />
+              <col className="w-44" />
+              <col className={isMine ? "w-36" : "w-60"} />
               {isMine && <col className="w-24" />}
             </colgroup>
             <thead className="text-xs text-muted-foreground">
               <tr>
                 {SORTABLE_COLUMNS.map((column) => (
+                  <React.Fragment key={column.key}>
                   <th
-                    key={column.key}
                     scope="col"
                     aria-sort={isMine ? ariaSort(column.key) : undefined}
                     className={cn(
                       "px-3 py-2 text-left font-medium",
-                      column.key === "task_name" && "pl-5"
+                      // タスク名の文字の頭（行の矢印の右）とそろえる
+                      column.key === "task_name" && "pl-[2.125rem]"
                     )}
                   >
                     {isMine ? (
@@ -312,6 +337,13 @@ const TaskTable: React.FC<TaskTableProps> = ({
                       column.label
                     )}
                   </th>
+                    {/* どの案件のタスクかが分かるよう、タスク名のすぐ右にプロジェクトを出す */}
+                    {column.key === "task_name" && (
+                      <th scope="col" className="px-3 py-2 text-left font-medium">
+                        プロジェクト
+                      </th>
+                    )}
+                  </React.Fragment>
                 ))}
                 <th scope="col" className="px-3 py-2 text-left font-medium">
                   担当者
@@ -324,7 +356,7 @@ const TaskTable: React.FC<TaskTableProps> = ({
               </tr>
             </thead>
             <tbody>
-              {visibleTasks.map((task) => {
+              {(isMine || showAllTeam ? visibleTasks : visibleTasks.slice(0, TEAM_PREVIEW)).map((task) => {
                 const isOpen = openTaskIds.has(task.id);
                 const deadlineStatus = isDeadlineNear(task.deadline_date, task.status_id);
                 const detailsId = `task-details-${variant}-${task.id}`;
@@ -358,6 +390,22 @@ const TaskTable: React.FC<TaskTableProps> = ({
                           />
                           <span className="truncate">{task.task_name}</span>
                         </button>
+                      </td>
+                      <td className="px-3 py-2">
+                        <span
+                          className="block truncate text-xs text-foreground/80"
+                          title={task.small_projects.projects.project_name}
+                        >
+                          {task.small_projects.projects.project_name}
+                        </span>
+                        {task.small_projects.small_project_name && (
+                          <span
+                            className="block truncate text-xs text-muted-foreground"
+                            title={task.small_projects.small_project_name}
+                          >
+                            {task.small_projects.small_project_name}
+                          </span>
+                        )}
                       </td>
                       <td className="px-3 py-2">
                         <DropdownMenu>
@@ -419,6 +467,9 @@ const TaskTable: React.FC<TaskTableProps> = ({
                             <AlarmClock className="size-4" aria-hidden />
                           )}
                           {formatDate(task.deadline_date)}
+                          {deadlineStatus !== 0 && (
+                            <span className="text-xs font-semibold">{deadlineHint(task.deadline_date)}</span>
+                          )}
                           {deadlineStatus === 1 && <span className="sr-only">（期限が近い）</span>}
                           {deadlineStatus === 2 && <span className="sr-only">（期限切れ）</span>}
                         </span>
@@ -468,9 +519,33 @@ const TaskTable: React.FC<TaskTableProps> = ({
                 );
               })}
             </tbody>
+            {!isMine && visibleTasks.length > TEAM_PREVIEW && (
+              <tfoot>
+                <tr className="border-t">
+                  <td colSpan={columnCount} className="py-1.5 pl-1.5">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-primary hover:text-primary"
+                      aria-expanded={showAllTeam}
+                      onClick={() => setShowAllTeam(!showAllTeam)}
+                    >
+                      <ChevronDown
+                        className={cn("size-4 transition-transform", showAllTeam && "rotate-180")}
+                        aria-hidden
+                      />
+                      {showAllTeam
+                        ? `先頭の${TEAM_PREVIEW}件だけ表示`
+                        : `残り${visibleTasks.length - TEAM_PREVIEW}件を表示`}
+                    </Button>
+                  </td>
+                </tr>
+              </tfoot>
+            )}
           </table>
         </div>
       )}
+      </div>
     </section>
   );
 };
