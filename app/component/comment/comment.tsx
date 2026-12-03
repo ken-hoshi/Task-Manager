@@ -190,22 +190,61 @@ const Comment: React.FC<CommentProps> = ({ userId, taskId }) => {
             const editing = openEditFormJudgeArray[index];
             return (
               // チャットのように自分の分を右へ寄せず、全員を左からの縦の流れにそろえる。
-              // 1行目は頭文字の丸・名前・日時（自分のものなら右端に操作のメニュー）、その下に本文
+              // 1行目は頭文字の丸・名前・日時、その下に本文。自分のものなら操作のメニューを本文の吹き出しのすぐ右に置く
               <li key={comment.id}>
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
                   <UserAvatar name={comment.users?.name ?? "?"} />
                   <span className="text-sm font-medium text-foreground">{comment.users?.name ?? "（不明）"}</span>
                   <time dateTime={comment.created_at}>{formatDateTime(comment.created_at)}</time>
+                </div>
+                {/* 本文の面は文の長さに合わせて縮み、長い文だけ欄の幅まで広がる。メニューはその右隣についていく */}
+                <div className="mt-2 ml-8 flex items-start gap-1">
+                  <div
+                    className={cn(
+                      "min-w-0 rounded-lg px-3 py-2 text-sm whitespace-pre-wrap text-foreground [overflow-wrap:anywhere]",
+                      comment.isDeleted
+                        ? "bg-muted/50 text-muted-foreground"
+                        : mine
+                          ? "bg-tag-teal-soft"
+                          : "bg-muted",
+                      // 編集中は入力欄が縮まないよう、欄の幅いっぱいにする
+                      editing && "flex-1 p-1"
+                    )}
+                  >
+                    {editing ? (
+                      <>
+                        <Textarea
+                          aria-label="コメントを編集"
+                          aria-describedby={`comment-edit-hint-${comment.id}`}
+                          value={editComment[index]}
+                          required
+                          onChange={(e) => onChangeEditComment(e, index)}
+                          onBlur={() => handleUpdate(comment.id, index)}
+                          ref={(el) => {
+                            textareaRefs.current[index] = el;
+                          }}
+                          className="bg-card"
+                        />
+                        <p id={`comment-edit-hint-${comment.id}`} className="m-0 px-1 pt-1 text-xs text-muted-foreground">
+                          欄から離れると保存します
+                        </p>
+                      </>
+                    ) : (
+                      comment.comment_text
+                    )}
+                  </div>
                   {mine && !comment.isDeleted && (
-                    <div className="ml-auto">
+                    // 吹き出しの1行目の高さの中央にそろえる（上の余白 8px＋行の高さ 20px の中央に、24px のボタン）
+                    <div className="mt-1.5 shrink-0">
                       <DropdownMenu onOpenChange={handleMenuOpenChange}>
                         <DropdownMenuTrigger asChild>
                           <Button variant="ghost" size="icon-xs" aria-label="コメントの操作">
                             <MoreVertical className="size-3.5" aria-hidden />
                           </Button>
                         </DropdownMenuTrigger>
+                        {/* ボタンは吹き出しの右隣にあるので、メニューは右の空いた側へ開く */}
                         <DropdownMenuContent
-                          align="end"
+                          align="start"
                           onCloseAutoFocus={handleMenuCloseAutoFocus}
                         >
                           <DropdownMenuItem onSelect={() => handleOpenEditForm(index)}>
@@ -226,41 +265,6 @@ const Comment: React.FC<CommentProps> = ({ userId, taskId }) => {
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </div>
-                  )}
-                </div>
-                <div
-                  className={cn(
-                    // 本文の面は文の長さに合わせて縮め、長い文だけ欄の幅まで広げる
-                    "mt-2 ml-8 w-fit max-w-[calc(100%-2rem)] rounded-lg px-3 py-2 text-sm whitespace-pre-wrap text-foreground [overflow-wrap:anywhere]",
-                    comment.isDeleted
-                      ? "bg-muted/50 text-muted-foreground"
-                      : mine
-                        ? "bg-tag-teal-soft"
-                        : "bg-muted",
-                    // 編集中は入力欄が縮まないよう、欄の幅いっぱいにする
-                    editing && "w-[calc(100%-2rem)] p-1"
-                  )}
-                >
-                  {editing ? (
-                    <>
-                      <Textarea
-                        aria-label="コメントを編集"
-                        aria-describedby={`comment-edit-hint-${comment.id}`}
-                        value={editComment[index]}
-                        required
-                        onChange={(e) => onChangeEditComment(e, index)}
-                        onBlur={() => handleUpdate(comment.id, index)}
-                        ref={(el) => {
-                          textareaRefs.current[index] = el;
-                        }}
-                        className="bg-card"
-                      />
-                      <p id={`comment-edit-hint-${comment.id}`} className="m-0 px-1 pt-1 text-xs text-muted-foreground">
-                        欄から離れると保存します
-                      </p>
-                    </>
-                  ) : (
-                    comment.comment_text
                   )}
                 </div>
               </li>
