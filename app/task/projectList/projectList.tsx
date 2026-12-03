@@ -2,19 +2,15 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, CircleCheck, ChevronRight, FolderKanban } from "lucide-react";
+import { ArrowUpRight, CircleCheck, FolderKanban } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/empty-state";
-import { StatusCounts, type StatusCountsValue } from "@/components/status-counts";
 import { cn } from "@/lib/utils";
 import AddButton from "@/app/component/addButton/addButton";
+import { AttachedFileData } from "@/app/component/taskDetails/types";
 import EditButton from "@/app/component/editButton/editButton";
 import DeleteButton from "@/app/component/deleteButton/deleteButton";
-import SmallProjectDetails, { UNNAMED } from "@/app/component/smallProjectDetails/smallProjectDetails";
-import { AttachedFileData } from "@/app/component/taskDetails/types";
-import { clientSupabase } from "@/app/lib/supabase/client";
 import { useFlashDisplayContext } from "@/app/provider/flashDisplayProvider";
-import { useNotificationContext } from "@/app/provider/notificationProvider";
 import { usePageUpdateContext } from "@/app/provider/pageUpdateProvider";
 import { useDisplayWorkspaceIdContext } from "@/app/provider/displayWorkspaceIdProvider";
 
@@ -65,68 +61,30 @@ export interface AttachedFiles {
 interface ProjectListProps {
   projectDataArray: Project[];
   smallProjectDataArray: SmallProject[];
-  smallProjectMemberDataArray: SmallProjectMembers[];
   smallProjectStatusDataArray: SmallProjectStatus[];
-  smallProjectTaskGenreArray: SmallProjectTaskGenres[];
-  attachedFileDataArray: AttachedFiles[];
   userId: number;
 }
 
+interface StatusTotal {
+  notStarted: number;
+  processing: number;
+  completed: number;
+}
 
-// 押すとプロジェクト画面へ移る名前。移ると分かるよう、矢印を添えたリンクにする
-const NameLink: React.FC<{ href: string; name: string; strong: boolean }> = ({
-  href,
-  name,
-  strong,
-}) => (
-  <Link
-    href={href}
-    className={cn(
-      "group inline-flex min-w-0 items-center gap-1 rounded text-foreground no-underline hover:text-primary",
-      strong ? "font-semibold" : "font-medium"
-    )}
-  >
-    <span className="truncate underline-offset-4 group-hover:underline">{name}</span>
-    <ArrowUpRight className="size-3.5 shrink-0 text-muted-foreground group-hover:text-primary" aria-hidden />
-  </Link>
-);
-
-// タスク画面の「プロジェクト」の表。プロジェクトを開くと小プロジェクトが、小プロジェクトを開くと詳細が出る
+// ホームの右の列の「プロジェクト」。1件ずつ、進み具合を積み上げの棒で見せるカードにする（台帳 決定34）。
+// 小プロジェクトの詳細と「完了にする」はプロジェクト画面の帯にあるので、ここでは出さない
 const ProjectList: React.FC<ProjectListProps> = ({
   projectDataArray,
   smallProjectDataArray,
-  smallProjectMemberDataArray,
   smallProjectStatusDataArray,
-  smallProjectTaskGenreArray,
-  attachedFileDataArray,
   userId,
 }) => {
-  const { refreshKey, requestRefresh } = usePageUpdateContext();
+  const { requestRefresh } = usePageUpdateContext();
   const { newItem } = useFlashDisplayContext();
-  const { setNotificationValue } = useNotificationContext();
   const { displayWorkspaceId } = useDisplayWorkspaceIdContext();
-
   const [showFinished, setShowFinished] = useState(false);
-  const [openProjectIds, setOpenProjectIds] = useState<Set<number>>(new Set());
-  const [openSmallProjectIds, setOpenSmallProjectIds] = useState<Set<number>>(new Set());
 
-  // 以前と同じく、画面が読み直しを始めた時点で小プロジェクトの開閉を閉じる。
-  // プロジェクトの開閉は残すが、一覧から消えたプロジェクトの分は捨てる。
-  // effect ではなく描画の中で合わせ、古い開閉のまま1回描くことを避ける（React の「props が変わったら state を合わせる」形）
-  const [prevRefreshKey, setPrevRefreshKey] = useState(refreshKey);
-  const [prevProjects, setPrevProjects] = useState(projectDataArray);
-  if (refreshKey !== prevRefreshKey) {
-    setPrevRefreshKey(refreshKey);
-    setOpenSmallProjectIds(new Set());
-  }
-  if (projectDataArray !== prevProjects) {
-    setPrevProjects(projectDataArray);
-    const ids = new Set(projectDataArray.map((project) => project.id));
-    const kept = [...openProjectIds].filter((id) => ids.has(id));
-    if (kept.length !== openProjectIds.size) setOpenProjectIds(new Set(kept));
-  }
-
-  // 小プロジェクトがすべて終わったプロジェクト。「完了したプロジェクトを表示」でこれだけを出す
+  // 小プロジェクトがすべて終わったプロジェクト。「完了したプロジェクト」でこれだけを出す
   const finishedProjectIds = useMemo(() => {
     const finishedByProject = new Map<number, boolean[]>();
     smallProjectDataArray.forEach(({ project_id, isFinished }) => {
@@ -143,19 +101,10 @@ const ProjectList: React.FC<ProjectListProps> = ({
     showFinished ? finishedProjectIds.has(project.id) : !finishedProjectIds.has(project.id)
   );
 
-  const smallProjectsOf = (projectId: number) =>
-    smallProjectDataArray.filter((smallProject) => smallProject.project_id === projectId);
+  const smallProjectCountOf = (projectId: number) =>
+    smallProjectDataArray.filter((smallProject) => smallProject.project_id === projectId).length;
 
-  const statusOf = (smallProjectId: number): StatusCountsValue => {
-    const status = smallProjectStatusDataArray.find((s) => s.smallProjectId === smallProjectId);
-    return {
-      notStarted: status?.notStarted ?? 0,
-      processing: status?.processing ?? 0,
-      completed: status?.completed ?? 0,
-    };
-  };
-
-  const totalStatusOf = (projectId: number): StatusCountsValue =>
+  const totalStatusOf = (projectId: number): StatusTotal =>
     smallProjectStatusDataArray
       .filter((status) => status.projectId === projectId)
       .reduce(
@@ -167,232 +116,109 @@ const ProjectList: React.FC<ProjectListProps> = ({
         { notStarted: 0, processing: 0, completed: 0 }
       );
 
-  const toggleProject = (projectId: number) => {
-    const willClose = openProjectIds.has(projectId);
-    setOpenProjectIds((prev) => {
-      const next = new Set(prev);
-      if (willClose) next.delete(projectId);
-      else next.add(projectId);
-      return next;
-    });
-    // プロジェクトを閉じたら、その中の小プロジェクトも閉じる
-    if (willClose) {
-      const childIds = new Set(smallProjectsOf(projectId).map((smallProject) => smallProject.id));
-      setOpenSmallProjectIds((prev) => new Set([...prev].filter((id) => !childIds.has(id))));
-    }
-  };
-
-  const toggleSmallProject = (smallProjectId: number) => {
-    setOpenSmallProjectIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(smallProjectId)) next.delete(smallProjectId);
-      else next.add(smallProjectId);
-      return next;
-    });
-  };
-
-  const projectPageUrl = (projectId: number, smallProjectId: number | null) =>
-    smallProjectId
-      ? `/project?workspaceId=${displayWorkspaceId}&projectId=${projectId}&smallProjectId=${smallProjectId}`
-      : `/project?workspaceId=${displayWorkspaceId}&projectId=${projectId}`;
-
-  // 更新が終わってから画面を読み直す（先に読み直すと、表示が古いまま残ることがある）
-  const handleToggleFinished = async (smallProject: SmallProject) => {
-    const { error } = await clientSupabase
-      .from("small_projects")
-      .update({ isFinished: !smallProject.isFinished })
-      .eq("id", smallProject.id);
-    if (error) {
-      console.error("Update Small Projects", error);
-      setNotificationValue({ message: "小プロジェクトを更新できませんでした。", color: 1 });
-    }
-    requestRefresh();
-  };
+  const projectPageUrl = (projectId: number) =>
+    `/project?workspaceId=${displayWorkspaceId}&projectId=${projectId}`;
 
   const handleToggleShowFinished = () => {
     setShowFinished(!showFinished);
     requestRefresh();
   };
 
-  // 小プロジェクトの詳細。メンバー・ジャンル・詳細・添付
-  // nested は小プロジェクトの行の下に出すとき。行の字下げ（pl-9）に左の余白を合わせて、どの行の詳細かを見せる
-  const renderDetails = (smallProject: SmallProject, nested = false) => {
-    const members =
-      smallProjectMemberDataArray.find((m) => m.smallProjectId === smallProject.id)
-        ?.membersDataArray ?? [];
-    const genres =
-      smallProjectTaskGenreArray.find((g) => g.smallProjectId === smallProject.id)
-        ?.taskGenreDataArray ?? [];
-    const files = attachedFileDataArray.find((f) => f.id === smallProject.id)?.fileDataArray;
-
-    // 一覧に外枠のカードが無いので、行の下に引っ込めた白い面で包む（タスクの詳細と同じ）
-    return (
-      <div className={cn("mt-1 mr-3 mb-3 rounded-lg border bg-card", nested ? "ml-9" : "ml-3")}>
-        <SmallProjectDetails
-          members={members}
-          genres={genres}
-          details={smallProject.details}
-          attachedFiles={files}
-        />
-      </div>
-    );
-  };
-
   return (
-    <section
-      aria-labelledby="project-list-title"
-      className="text-sm"
-    >
-      <header className="flex flex-wrap items-end justify-between gap-3 pb-3">
-        <div className="min-w-0">
-          <h2 id="project-list-title" className="m-0 flex items-center gap-2 text-lg font-semibold tracking-tight">
-            プロジェクト
-            <span
-              className="rounded-full bg-card px-2 text-xs font-medium text-muted-foreground tabular-nums ring-1 ring-border"
-              aria-hidden
-            >
-              {visibleProjects.length}
-            </span>
-            <span className="sr-only">
-              （{showFinished ? "完了したもの " : ""}
-              {visibleProjects.length}件）
-            </span>
-          </h2>
-          <p className="m-0 mt-0.5 text-xs text-muted-foreground">
-            名前を押すと、そのプロジェクトの画面に移ります。
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant={showFinished ? "secondary" : "outline"}
-            size="sm"
-            aria-pressed={showFinished}
-            onClick={handleToggleShowFinished}
+    <section aria-labelledby="project-list-title" className="text-sm">
+      <header className="flex items-center justify-between gap-2 pb-3">
+        <h2 id="project-list-title" className="m-0 flex items-center gap-2 text-base font-semibold tracking-tight">
+          プロジェクト
+          <span
+            className="rounded-full bg-card px-2 text-xs font-medium text-muted-foreground tabular-nums ring-1 ring-border"
+            aria-hidden
           >
-            <CircleCheck className="size-4" aria-hidden />
-            完了したプロジェクトを表示
-          </Button>
-          <AddButton target={0} userId={userId} label="プロジェクトを追加" />
-        </div>
+            {visibleProjects.length}
+          </span>
+          <span className="sr-only">
+            （{showFinished ? "完了したもの " : ""}
+            {visibleProjects.length}件）
+          </span>
+        </h2>
+        <AddButton target={0} userId={userId} label="プロジェクトを追加" />
       </header>
+      <Button
+        variant={showFinished ? "secondary" : "ghost"}
+        size="sm"
+        aria-pressed={showFinished}
+        onClick={handleToggleShowFinished}
+        className="mb-3 -ml-2 text-muted-foreground"
+      >
+        <CircleCheck className="size-4" aria-hidden />
+        完了したプロジェクトを表示
+      </Button>
 
       {visibleProjects.length === 0 ? (
-        <EmptyState
-          icon={FolderKanban}
-          title={showFinished ? "完了したプロジェクトはありません" : "プロジェクトはありません"}
-          description={
-            showFinished
-              ? "小プロジェクトをすべて完了にしたプロジェクトが、ここに出ます。"
-              : "「プロジェクトを追加」から作ると、ここに出ます。"
-          }
-        />
+        <div className="rounded-xl border bg-card">
+          <EmptyState
+            icon={FolderKanban}
+            title={showFinished ? "完了したプロジェクトはありません" : "プロジェクトはありません"}
+            description={
+              showFinished
+                ? "小プロジェクトをすべて完了にしたプロジェクトが、ここに出ます。"
+                : "「プロジェクトを追加」から作ると、ここに出ます。"
+            }
+          />
+        </div>
       ) : (
-        <ul className="m-0 list-none divide-y border-y p-0">
+        <ul className="grid list-none gap-3 p-0 sm:grid-cols-2 xl:grid-cols-3 3xl:grid-cols-1">
           {visibleProjects.map((project) => {
-            const smallProjects = smallProjectsOf(project.id);
-            const isOpen = openProjectIds.has(project.id);
-            const panelId = `project-panel-${project.id}`;
-            // 名前の無い小プロジェクトが1件だけなら、小プロジェクトの行を出さずに詳細を出す
-            const onlyUnnamed =
-              smallProjects.length === 1 && !smallProjects[0].small_project_name;
-
+            const total = totalStatusOf(project.id);
+            const all = total.notStarted + total.processing + total.completed;
+            const pct = (n: number) => (all > 0 ? `${(n / all) * 100}%` : "0%");
             return (
               <li
                 key={project.id}
                 className={cn(
+                  "group rounded-xl border bg-card p-4 transition-colors hover:border-primary/40",
                   newItem.id == project.id &&
                     newItem.target == 0 &&
                     "bg-primary/10 motion-safe:animate-pulse"
                 )}
               >
-                <div className="group/row flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2.5 pr-5 transition-colors hover:bg-card">
-                  <div className="flex min-w-0 flex-1 items-center gap-1">
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-expanded={isOpen}
-                      aria-controls={isOpen ? panelId : undefined}
-                      aria-label={`「${project.project_name}」の${onlyUnnamed ? "詳細" : "小プロジェクト"}を${isOpen ? "閉じる" : "開く"}`}
-                      onClick={() => toggleProject(project.id)}
+                <div className="flex items-start gap-2">
+                  {/* 右の列は幅が狭いので、名前は2行まで折り返し（3行目からは切って title で全文を出す）、小プロジェクトの数は名前の下に添える */}
+                  <div className="min-w-0 flex-1">
+                    <Link
+                      href={projectPageUrl(project.id)}
+                      title={project.project_name}
+                      className="group/link inline-flex max-w-full items-start gap-1 rounded font-semibold text-foreground no-underline hover:text-primary"
                     >
-                      <ChevronRight
-                        className={cn("size-4 text-muted-foreground transition-transform", isOpen && "rotate-90")}
-                        aria-hidden
-                      />
-                    </Button>
-                    <NameLink href={projectPageUrl(project.id, null)} name={project.project_name} strong />
+                      <span className="line-clamp-2 break-words underline-offset-4 group-hover/link:underline">
+                        {project.project_name}
+                      </span>
+                      <ArrowUpRight className="mt-1 size-3.5 shrink-0 text-muted-foreground group-hover/link:text-primary" aria-hidden />
+                    </Link>
+                    <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
+                      小プロジェクト {smallProjectCountOf(project.id)}
+                    </p>
                   </div>
-                  <StatusCounts counts={totalStatusOf(project.id)} label="タスクの件数（合計）" />
-                  <div className="flex gap-0.5 opacity-0 transition-opacity group-hover/row:opacity-100 group-focus-within/row:opacity-100 motion-reduce:transition-none [@media(hover:none)]:opacity-100">
+                  {/* 編集と削除は、カードに触れたときかフォーカスが入ったときだけ見せる（ホームの表と同じ） */}
+                  <div className="-mt-1 -mr-2 flex shrink-0 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 motion-reduce:transition-none [@media(hover:none)]:opacity-100">
                     <EditButton projectId={project.id} taskId={null} userId={userId} targetName={project.project_name} />
                     <DeleteButton projectId={project.id} taskId={null} userId={userId} targetName={project.project_name} />
                   </div>
                 </div>
-
-                {isOpen && (
-                  // 名前の無い小プロジェクトだけのときは、すぐ下が詳細の白い面なので線を引かない（二重に見えるため）
-                  <div id={panelId} className={cn(!onlyUnnamed && "border-t")}>
-                    {onlyUnnamed ? (
-                      renderDetails(smallProjects[0])
-                    ) : smallProjects.length === 0 ? (
-                      <p className="m-0 px-12 py-3 text-muted-foreground">小プロジェクトはありません</p>
-                    ) : (
-                      <ul className="m-0 list-none divide-y p-0">
-                        {smallProjects.map((smallProject) => {
-                          const isSmallOpen = openSmallProjectIds.has(smallProject.id);
-                          const detailsId = `small-project-details-${smallProject.id}`;
-                          const name = smallProject.small_project_name || UNNAMED;
-                          return (
-                            <li key={smallProject.id}>
-                              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 py-2 pr-5 pl-9">
-                                <div className="flex min-w-0 flex-1 items-center gap-1">
-                                  <Button
-                                    variant="ghost"
-                                    size="icon-sm"
-                                    aria-expanded={isSmallOpen}
-                                    aria-controls={isSmallOpen ? detailsId : undefined}
-                                    aria-label={`「${name}」の詳細を${isSmallOpen ? "閉じる" : "開く"}`}
-                                    onClick={() => toggleSmallProject(smallProject.id)}
-                                  >
-                                    <ChevronRight
-                                      className={cn(
-                                        "size-4 text-muted-foreground transition-transform",
-                                        isSmallOpen && "rotate-90"
-                                      )}
-                                      aria-hidden
-                                    />
-                                  </Button>
-                                  <NameLink
-                                    href={projectPageUrl(project.id, smallProject.id)}
-                                    name={name}
-                                    strong={false}
-                                  />
-                                </div>
-                                <StatusCounts counts={statusOf(smallProject.id)} label="タスクの件数" />
-                                <Button
-                                  variant={smallProject.isFinished ? "secondary" : "outline"}
-                                  size="sm"
-                                  aria-pressed={smallProject.isFinished}
-                                  aria-label={`「${name}」を完了にする`}
-                                  className={cn(smallProject.isFinished && "text-status-done")}
-                                  onClick={() => handleToggleFinished(smallProject)}
-                                >
-                                  <CircleCheck className="size-4" aria-hidden />
-                                  {smallProject.isFinished ? "完了済み" : "完了にする"}
-                                </Button>
-                              </div>
-                              {isSmallOpen && (
-                                <div id={detailsId}>
-                                  {renderDetails(smallProject, true)}
-                                </div>
-                              )}
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    )}
-                  </div>
-                )}
+                {/* 状態の件数を積み上げた棒（完了・進行中・未着手）。数は下の文と読み上げで伝える */}
+                <div aria-hidden className="mt-3 flex h-2 overflow-hidden rounded-full bg-muted">
+                  <div className="bg-status-done" style={{ width: pct(total.completed) }} />
+                  <div className="bg-status-doing" style={{ width: pct(total.processing) }} />
+                  <div className="bg-status-todo/60" style={{ width: pct(total.notStarted) }} />
+                </div>
+                <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                  <span className="tabular-nums">
+                    完了 <span className="font-semibold text-status-done">{total.completed}</span> ／ 全 {all}
+                  </span>
+                  <span className="tabular-nums">
+                    進行中 <span className="font-medium text-status-doing-fg">{total.processing}</span>
+                  </span>
+                  <span className="tabular-nums">未着手 {total.notStarted}</span>
+                </p>
               </li>
             );
           })}

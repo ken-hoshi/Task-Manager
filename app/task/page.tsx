@@ -13,6 +13,7 @@ import { fetchTasksData } from "../lib/api/fetchTasksData";
 import { getStatus } from "../lib/api/getStatus";
 import Loading from "../component/loading/loading";
 import TaskTable from "./taskTable/taskTable";
+import TeamAlerts from "./teamAlerts/teamAlerts";
 import ProjectList, {
   type AttachedFiles,
   type Project,
@@ -308,37 +309,53 @@ const Task: React.FC = () => {
         <Loading />
       ) : (
         <div className="relative min-h-full">
-          <div className="mx-auto max-w-[96rem] space-y-10 px-8 pt-8 pb-24">
-              {/* プロジェクトも含む全体の入口なので「ホーム」と呼ぶ（台帳 決定33）。並びは自分のタスク → チーム → プロジェクト */}
+          <div className="mx-auto max-w-[96rem] space-y-8 px-8 pt-8 pb-24">
+              {/* プロジェクトも含む全体の入口なので「ホーム」と呼ぶ（台帳 決定33） */}
               <div className="flex items-baseline gap-3">
                 <h1 className="text-2xl font-semibold tracking-tight">ホーム</h1>
                 {todayLabel && <p className="m-0 text-sm text-muted-foreground">{todayLabel}</p>}
               </div>
-              <TaskTable
-                variant="mine"
-                title="自分のタスク"
-                description="自分が担当しているタスクです。"
-                tasks={myTasks}
-                userId={userId}
-                statuses={statuses}
-              />
-              <TaskTable
-                variant="team"
-                title="チームの未完了のタスク"
-                description="締切の近い順に、チーム全員の未完了のタスクを出します。"
-                tasks={notYetCompletedTasks}
-                userId={userId}
-                statuses={statuses}
-              />
-              <ProjectList
-                projectDataArray={projectDataArray}
-                smallProjectDataArray={smallProjectDataArray}
-                smallProjectMemberDataArray={smallProjectMemberDataArray}
-                smallProjectStatusDataArray={smallProjectStatusDataArray}
-                smallProjectTaskGenreArray={smallProjectTaskGenreArray}
-                attachedFileDataArray={attachedFileDataArray}
-                userId={userId}
-              />
+              {/* 主役は自分のタスク。チームの要注意とプロジェクトの進み具合は、仕事が違うので右の列に分ける（台帳 決定34）。
+                  幅 1536px 未満では本体の幅が足りず表が横にスクロールするので、右の列の中身を本体の下に並べる */}
+              <div className="grid gap-10 3xl:grid-cols-[minmax(0,1fr)_20rem] 3xl:items-start">
+                <div className="min-w-0 space-y-10">
+                  <TaskTable
+                    variant="mine"
+                    title="自分のタスク"
+                    description="自分が担当しているタスクです。"
+                    tasks={myTasks}
+                    userId={userId}
+                    statuses={statuses}
+                  />
+                  <TaskTable
+                    variant="team"
+                    title="チームの未完了のタスク"
+                    description="締切の近い順に、チーム全員の未完了のタスクを出します。"
+                    tasks={notYetCompletedTasks}
+                    userId={userId}
+                    statuses={statuses}
+                    headerExtra={
+                      // 幅 1800px 未満では右の列が表の下に回るので、遅れの件数だけをこの表の見出しの行に出す
+                      <div className="3xl:hidden">
+                        <TeamAlerts tasks={notYetCompletedTasks} variant="inline" />
+                      </div>
+                    }
+                  />
+                </div>
+                {/* 右の列。中の区画がそれぞれ見出しで名前を持つので、列そのものには名前を付けない
+                    （狭い幅ではプロジェクトだけになり、「チームとプロジェクト」という名前が合わなくなるため） */}
+                <div className="grid items-start gap-6">
+                  <div className="hidden 3xl:block">
+                    <TeamAlerts tasks={notYetCompletedTasks} />
+                  </div>
+                  <ProjectList
+                    projectDataArray={projectDataArray}
+                    smallProjectDataArray={smallProjectDataArray}
+                    smallProjectStatusDataArray={smallProjectStatusDataArray}
+                    userId={userId}
+                  />
+                </div>
+              </div>
           </div>
           {/* プロジェクト画面と同じく、右下に置く */}
           <div className="absolute right-4 bottom-4">

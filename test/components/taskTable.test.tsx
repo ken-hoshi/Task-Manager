@@ -164,6 +164,59 @@ describe("TaskTable の違い", () => {
   });
 });
 
+describe("ホームの表の列と、チームの表のたたみ方", () => {
+  it.each(["mine", "team"] as const)("%s の表の行に、プロジェクトと小プロジェクトの名前が出る", async (variant) => {
+    await renderTable(variant);
+
+    expect(screen.getByRole("columnheader", { name: "プロジェクト" })).toBeInTheDocument();
+    expect(within(rowOf("画面")).getByText("P")).toBeInTheDocument();
+    expect(within(rowOf("画面")).getByText("SP")).toBeInTheDocument();
+  });
+
+  it("期限が近い・過ぎた締切には「今日」「明日」「2日後」「N日超過」を添え、先の締切には添えない", async () => {
+    const { format, addDays } = jest.requireActual("date-fns");
+    const day = (offset: number) => format(addDays(new Date(), offset), "yyyy-MM-dd");
+    const slash = (offset: number) => format(addDays(new Date(), offset), "yyyy/MM/dd");
+    await renderTable("team", [
+      { ...task, id: 1, task_name: "過ぎた", deadline_date: day(-3) },
+      { ...task, id: 2, task_name: "今日まで", deadline_date: day(0) },
+      { ...task, id: 3, task_name: "明日まで", deadline_date: day(1) },
+      { ...task, id: 4, task_name: "あさってまで", deadline_date: day(2) },
+      { ...task, id: 5, task_name: "先", deadline_date: day(3) },
+    ]);
+    // 締切の列のセル（タスク名・プロジェクト・ステータスの次）
+    const deadlineCell = (name: string) => within(rowOf(name)).getAllByRole("cell")[3];
+
+    expect(deadlineCell("過ぎた")).toHaveTextContent(`${slash(-3)}3日超過（期限切れ）`);
+    expect(deadlineCell("今日まで")).toHaveTextContent(`${slash(0)}今日（期限が近い）`);
+    expect(deadlineCell("明日まで")).toHaveTextContent(`${slash(1)}明日（期限が近い）`);
+    expect(deadlineCell("あさってまで")).toHaveTextContent(`${slash(2)}2日後（期限が近い）`);
+    expect(deadlineCell("先").textContent).toBe(slash(3));
+  });
+
+  const many = Array.from({ length: 8 }, (_, i) => ({ ...task, id: i + 1, task_name: `T${i + 1}` }));
+
+  it("チームの表は先頭の6件だけを出し、表の最後の行のボタンで残りを開いて、もう一度押すとたたむ", async () => {
+    await renderTable("team", many);
+    expect(taskNames()).toEqual(["T1", "T2", "T3", "T4", "T5", "T6"]);
+
+    const more = screen.getByRole("button", { name: "残り2件を表示" });
+    expect(more).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(more);
+    expect(taskNames()).toHaveLength(8);
+    expect(more).toHaveAttribute("aria-expanded", "true");
+
+    fireEvent.click(screen.getByRole("button", { name: "先頭の6件だけ表示" }));
+    expect(taskNames()).toHaveLength(6);
+  });
+
+  it("自分の表はたたまず、すべての行を出す", async () => {
+    await renderTable("mine", many);
+    expect(taskNames()).toHaveLength(8);
+    expect(screen.queryByRole("button", { name: /件を表示$/ })).not.toBeInTheDocument();
+  });
+});
+
 describe("自分のタスクの並べ替えと絞り込み", () => {
   const tasks = [
     { ...task, id: 1, task_name: "B", status_id: 2, task_status: { status: "Processing" }, deadline_date: "2024-04-03" },
