@@ -234,8 +234,9 @@ const Comment: React.FC<CommentProps> = ({ userId, taskId }) => {
                     )}
                   </div>
                   {mine && !comment.isDeleted && (
-                    // 吹き出しの1行目の高さの中央にそろえる（上の余白 8px＋行の高さ 20px の中央に、24px のボタン）
-                    <div className="mt-1.5 shrink-0">
+                    // 吹き出しの1行目の高さの中央にそろえる（上の余白 8px＋行の高さ 20px の中央に、24px のボタン）。
+                    // 編集中は吹き出しの余白が p-1 になり、入力欄の1行目が下がるので、ボタンも下げる
+                    <div className={cn("shrink-0", editing ? "mt-2.5" : "mt-1.5")}>
                       <DropdownMenu onOpenChange={handleMenuOpenChange}>
                         <DropdownMenuTrigger asChild>
                           <Button variant="ghost" size="icon-xs" aria-label="コメントの操作">
