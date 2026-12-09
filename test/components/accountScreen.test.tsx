@@ -119,6 +119,15 @@ describe("表示", () => {
     expect(screen.getByText("yamada@example.com")).toBeInTheDocument();
     // users 表は名前だけを読む（email の列は本人以外に読ませないので、* では読めない）
     expect(opsOf("users")).toContainEqual(["select", ["id, name"]]);
+  });
+
+  it("メールは、ブラウザに残ったセッションより新しい、認証のサーバーが返すメールを出す", async () => {
+    // 別の端末でメールを変えたあとは、残ったセッションのメールが古いことがある
+    mockGetUser.mockResolvedValue({ data: { user: { id: "auth-1", email: "new@example.com" } }, error: null });
+    await renderPage();
+
+    expect(screen.getByText("new@example.com")).toBeInTheDocument();
+    expect(screen.queryByText("yamada@example.com")).not.toBeInTheDocument();
     expect(button("名前を編集")).toBeInTheDocument();
     expect(button("パスワードを編集")).toBeInTheDocument();
   });

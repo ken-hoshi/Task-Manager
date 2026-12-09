@@ -96,7 +96,7 @@ const SuspenseAccount: React.FC = () => {
 
       try {
         // users 表は名前だけを読む。email の列は本人以外に読ませないよう権限を絞っているので、* では読めない。
-        // メールは、ログイン中の認証のメールを出す（users の email も同じ値にそろえている）
+        // メールは、認証のメールを出す（users の email も同じ値にそろえている）
         const { data: userData, error: userDataSelectError } =
           await clientSupabase
             .from("users")
@@ -109,8 +109,15 @@ const SuspenseAccount: React.FC = () => {
           throw userDataSelectError;
         }
 
+        // ブラウザに残ったセッションのメールは、別の端末で変えたあと古いことがあるので、認証のサーバーに聞く
+        const { data: authUserData } = await clientSupabase.auth.getUser();
+        if (ignore) return;
+
         if (userData) {
-          setProfileData({ name: userData.name, email: session?.user.email ?? "" });
+          setProfileData({
+            name: userData.name,
+            email: authUserData?.user?.email ?? session?.user.email ?? "",
+          });
         } else {
           throw new Error("User ID couldn't get.");
         }
