@@ -99,13 +99,14 @@ beforeEach(() => {
   delete process.env.NEXT_PUBLIC_ALLOWED_EMAIL_DOMAIN;
   mockDisplayWorkspaceId = 1;
   mockRefreshKey = 0;
-  mockGetSession.mockResolvedValue({ user: { id: "auth-1" } });
+  // メールは users 表ではなく、ログイン中の認証のメールから出す（users の email は本人以外に読ませない）
+  mockGetSession.mockResolvedValue({ user: { id: "auth-1", email: "yamada@example.com" } });
   mockGetWorkspace.mockResolvedValue([{ workspace: { id: 3, workspace_name: "開発" } }]);
   mockSignIn.mockResolvedValue({ error: null });
   mockUpdateUser.mockResolvedValue({ error: null });
   mockGetUser.mockResolvedValue({ data: { user: { id: "auth-1" } }, error: null });
   mockDeleteUser.mockResolvedValue({ error: { message: "forbidden" } });
-  setResponses("users", { data: { name: "山田", email: "yamada@example.com" }, error: null });
+  setResponses("users", { data: { id: 5, name: "山田" }, error: null });
 });
 
 describe("表示", () => {
@@ -116,6 +117,8 @@ describe("表示", () => {
     expect(screen.getByRole("heading", { level: 1, name: "アカウント" })).toBeInTheDocument();
     expect(screen.getByText("山田")).toBeInTheDocument();
     expect(screen.getByText("yamada@example.com")).toBeInTheDocument();
+    // users 表は名前だけを読む（email の列は本人以外に読ませないので、* では読めない）
+    expect(opsOf("users")).toContainEqual(["select", ["id, name"]]);
     expect(button("名前を編集")).toBeInTheDocument();
     expect(button("パスワードを編集")).toBeInTheDocument();
   });
@@ -335,9 +338,9 @@ describe("名前の編集", () => {
     const consoleError = jest.spyOn(console, "error").mockImplementation(() => {});
     setResponses(
       "users",
-      { data: { name: "山田", email: "yamada@example.com" }, error: null },
+      { data: { id: 5, name: "山田" }, error: null },
       { data: null, error: { message: "boom" } },
-      { data: { name: "山田", email: "yamada@example.com" }, error: null }
+      { data: { id: 5, name: "山田" }, error: null }
     );
     await open();
     change(field(/^名前\*/), "山田太郎");

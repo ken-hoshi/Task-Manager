@@ -627,10 +627,15 @@ grant select, insert, update, delete on all tables in schema public to authentic
 -- users で本人が変えられるのは名前だけ。行を足す・消す・email と auth_user_id を書くのは、登録のトリガーだけ
 -- （email を書き換えられると、まだ登録していない人のアドレスを先に押さえ、その人の登録を一意の制約で落とせる）。
 -- 上の「all tables」の grant を流し直したときは、ここから下の revoke と grant も続けて流す
--- （流さないと users・workspace 全体の update と workspace_users の delete が戻る）
+-- （流さないと users 全体の select、users・workspace 全体の update、workspace_users の delete が戻る）
 revoke update on public.users from authenticated;
 grant update (name) on public.users to authenticated;
 revoke insert, delete on public.users from authenticated;
+-- users で読めるのは id・name・auth_user_id だけ。is_visible_user は「名前を読める人」を決める行の絞り込みで、
+-- 列は絞らないので、ここで email を外す（同じワークスペースの人や元のメンバーのメールを集められないように）。
+-- auth_user_id は、アプリが自分の行を探す絞り込み（getUserId）に使うので残す。本人のメールは認証のメールから出す
+revoke select on public.users from authenticated;
+grant select (id, name, auth_user_id) on public.users to authenticated;
 -- workspace で本人たちが変えられるのは名前だけ。参加の合言葉（space_id）は、作成とメンバーを外す RPC だけが作る
 -- （書き換えられると、短い合言葉や外された人が知っている合言葉にできる）
 revoke update on public.workspace from authenticated;
