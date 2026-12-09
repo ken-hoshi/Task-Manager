@@ -60,7 +60,11 @@ export async function fetchAttachedFiles(
                 type: fileData.type,
               });
               try {
-                const url = URL.createObjectURL(file);
+                // リンクの URL は、上げた人が決めた種類（text/html など）を使わず、必ずダウンロードの形で作る。
+                // 種類を残すと、新しいタブで開いたときにアプリと同じオリジンで描かれ、中のスクリプトが動きうる
+                const url = URL.createObjectURL(
+                  new Blob([fileData], { type: "application/octet-stream" })
+                );
                 // attachmentId は添付の行の id。外したファイルを、名前ではなくこの id で消すのに使う
                 return { file: file, url: url, attachmentId: attached.id as number };
               } catch (error) {
