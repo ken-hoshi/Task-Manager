@@ -423,6 +423,17 @@ describe("パスワードの編集", () => {
     expect(mockUpdateUser).not.toHaveBeenCalled();
   });
 
+  it("新しいパスワードが今のパスワードと同じなら、送らずに新しいパスワードの欄で知らせる", async () => {
+    await open();
+    fill("abcd1234", "abcd1234", "abcd1234");
+    await submit();
+
+    // サーバーの same_password で理由の分からない失敗にならないよう、画面で先に止める
+    expect(screen.getByRole("alert")).toHaveTextContent("今のパスワードと違うものにしてください。");
+    expect(field(/^新しいパスワード\*/)).toHaveFocus();
+    expect(mockUpdateUser).not.toHaveBeenCalled();
+  });
+
   it("確認が違えば、その欄へフォーカスを移す", async () => {
     await open();
     fill("newpass123", "newpass124", "abcd1234");
