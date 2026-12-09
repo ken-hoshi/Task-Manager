@@ -404,14 +404,15 @@ describe("パスワードの編集", () => {
     change(field(/^今のパスワード/), current);
   };
 
-  it("保存すると、今のパスワードで確かめてから新しいパスワードを送る", async () => {
+  it("保存すると、今のパスワードで確かめてから、新しいパスワードを今のパスワードと一緒に送る", async () => {
     await open();
     expect(field(/^新しいパスワード\*/)).toHaveAccessibleDescription("英字と数字を両方含む8文字以上（記号も使えます）");
     fill("newpass123", "newpass123", "abcd1234");
     await submit();
 
     expect(mockSignIn).toHaveBeenCalledWith({ email: "yamada@example.com", password: "abcd1234" });
-    expect(mockUpdateUser).toHaveBeenCalledWith({ password: "newpass123" });
+    // 画面の確かめだけに頼らず、サーバー（Supabase の「今のパスワードを求める」設定）でも確かめさせる
+    expect(mockUpdateUser).toHaveBeenCalledWith({ password: "newpass123", current_password: "abcd1234" });
     expect(mockSetNotification).toHaveBeenCalledWith({ message: "パスワードを更新しました。", color: 0 });
     expect(button("パスワードを編集")).toHaveFocus();
   });
@@ -421,7 +422,7 @@ describe("パスワードの編集", () => {
     fill("newpass123!#", "newpass123!#", "abcd1234");
     await submit();
 
-    expect(mockUpdateUser).toHaveBeenCalledWith({ password: "newpass123!#" });
+    expect(mockUpdateUser).toHaveBeenCalledWith({ password: "newpass123!#", current_password: "abcd1234" });
   });
 
   it("新しいパスワードが規則に合わなければ、その欄へフォーカスを移す", async () => {
@@ -430,6 +431,17 @@ describe("パスワードの編集", () => {
     await submit();
 
     expect(screen.getByRole("alert")).toHaveTextContent(PASSWORD_RULE);
+    expect(field(/^新しいパスワード\*/)).toHaveFocus();
+    expect(mockUpdateUser).not.toHaveBeenCalled();
+  });
+
+  it("新しいパスワードが今のパスワードと同じなら、送らずに新しいパスワードの欄で知らせる", async () => {
+    await open();
+    fill("abcd1234", "abcd1234", "abcd1234");
+    await submit();
+
+    // サーバーの same_password で理由の分からない失敗にならないよう、画面で先に止める
+    expect(screen.getByRole("alert")).toHaveTextContent("今のパスワードと違うものにしてください。");
     expect(field(/^新しいパスワード\*/)).toHaveFocus();
     expect(mockUpdateUser).not.toHaveBeenCalled();
   });

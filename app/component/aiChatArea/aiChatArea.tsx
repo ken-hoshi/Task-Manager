@@ -8,6 +8,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { useNotificationContext } from "@/app/provider/notificationProvider";
 import { clientSupabase } from "@/app/lib/supabase/client";
+import { MAX_AI_MESSAGE_LENGTH } from "@/app/lib/aiMessageLimit";
+
+// サーバーが質問の形を理由に断ったとき（400）の失敗。理由の文をそのまま知らせる
+class AiRequestError extends Error {}
 
 interface ChatMessage {
   user: string;
@@ -84,6 +88,11 @@ const AiChatArea: React.FC = () => {
     });
 
     if (!response.ok) {
+      // 質問の形が原因（400）のときだけ、直し方が分かるようサーバーの理由をそのまま知らせる
+      const body = await response.json().catch(() => null);
+      if (response.status === 400 && typeof body?.error === "string") {
+        throw new AiRequestError(body.error);
+      }
       throw new Error(`AI の問い合わせに失敗しました（${response.status}）`);
     }
 
@@ -116,7 +125,7 @@ const AiChatArea: React.FC = () => {
     } catch (error) {
       console.error("Send AI Message", error);
       setNotificationValue({
-        message: "AI の答えを受け取れませんでした。",
+        message: error instanceof AiRequestError ? error.message : "AI の答えを受け取れませんでした。",
         color: 1,
       });
     } finally {
@@ -186,15 +195,23 @@ const AiChatArea: React.FC = () => {
         <label htmlFor="ai-chat-input" className="sr-only">
           AI への質問
         </label>
-        <Textarea
-          ref={inputRef}
-          id="ai-chat-input"
-          value={inputMessage}
-          onChange={(e) => setInputMessage(e.target.value)}
-          placeholder="質問を入力"
-          required
-          className="max-h-40"
-        />
+        {/* 上限を超えて貼った分は黙って切れるので、今の字数を見せて気付けるようにする */}
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <Textarea
+            ref={inputRef}
+            id="ai-chat-input"
+            value={inputMessage}
+            onChange={(e) => setInputMessage(e.target.value)}
+            placeholder="質問を入力"
+            maxLength={MAX_AI_MESSAGE_LENGTH}
+            aria-describedby="ai-chat-count"
+            required
+            className="max-h-40"
+          />
+          <p id="ai-chat-count" className="m-0 text-right text-xs text-muted-foreground">
+            {inputMessage.length} / {MAX_AI_MESSAGE_LENGTH} 字
+          </p>
+        </div>
         <Button type="submit" disabled={loading}>
           {loading && <Loader2 className="size-4 animate-spin" aria-hidden />}
           {loading ? "送っています" : "送る"}
