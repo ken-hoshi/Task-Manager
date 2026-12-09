@@ -70,6 +70,33 @@ describe("AI チャット", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
+  it("質問の欄は、サーバーが受け付ける4000字までしか打てず、今の字数を欄の説明として示す", () => {
+    openChat();
+    const input = screen.getByRole("textbox", { name: "AI への質問" });
+
+    expect(input).toHaveAttribute("maxLength", "4000");
+    expect(input).toHaveAccessibleDescription("0 / 4000 字");
+    fireEvent.change(input, { target: { value: "見積もりは？" } });
+    expect(input).toHaveAccessibleDescription("6 / 4000 字");
+  });
+
+  it("質問の形が原因で断られたら（400）、サーバーの理由をそのまま知らせる", async () => {
+    jest.spyOn(console, "error").mockImplementation(() => {});
+    fetchMock.mockResolvedValue({
+      ok: false,
+      status: 400,
+      json: async () => ({ error: "質問は4000字までにしてください。" }),
+    });
+    openChat();
+
+    await ask("見積もりは？");
+
+    expect(setNotificationValue).toHaveBeenCalledWith({
+      message: "質問は4000字までにしてください。",
+      color: 1,
+    });
+  });
+
   it("送ると、ログイン中の鍵を付けて問い合わせ、質問と答えを並べる", async () => {
     fetchMock.mockResolvedValue({ ok: true, json: async () => ({ content: "見積もりは3日です。" }) });
     openChat();
