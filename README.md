@@ -116,7 +116,7 @@ Jest のテストは447件あります。
 
 必要なもの：Node.js 22、Supabase のプロジェクト（無料プランで動く）、Gemini の API キー（AI に質問する機能を使うときだけ）
 
-1. Supabase の SQL Editor で `supabase/schema.sql` を1回実行する。空のプロジェクトに、表・RLS・関数・ストレージがそろう。2026-11-26 より前の `schema.sql` で作った DB では、権限の節の users の3行（`revoke update` から `revoke insert, delete` まで）を追加で実行する。2026-12-02 より前なら、メールをそろえるトリガー（`sync_user_email`）と2つの一意の索引（`workspace_name_unique`・`mail_notifications_deadline_unique`）も追加で実行する。その前に、同じ名前のワークスペースや同じ締切の通知が無いかを確かめ（あると索引を作れない）、users のメールを認証のメールに1回そろえる（`update public.users u set email = a.email from auth.users a where a.id = u.auth_user_id and u.email is distinct from a.email;`。トリガーはこれから先の変更しかそろえない）
+1. Supabase の SQL Editor で `supabase/schema.sql` を1回実行する。空のプロジェクトに、表・RLS・関数・ストレージがそろう。2026-11-26 より前の `schema.sql` で作った DB では、権限の節の users の3行（`revoke update` から `revoke insert, delete` まで）を追加で実行する。2026-12-02 より前なら、メールをそろえるトリガー（`sync_user_email`）と2つの一意の索引（`workspace_name_unique`・`mail_notifications_deadline_unique`）も追加で実行する。その前に、同じ名前のワークスペースや同じ締切の通知が無いかを確かめ（あると索引を作れない）、users のメールを認証のメールに1回そろえる（`update public.users u set email = a.email from auth.users a where a.id = u.auth_user_id and u.email is distinct from a.email;`。トリガーはこれから先の変更しかそろえない）。2026-12-09 より前なら、`private.new_space_id`・`public.remove_workspace_member` の2つの関数と、それを呼ぶ形にした `create_workspace`（`create or replace` で）、関数の権限の行、権限の節の workspace と workspace_users の3行を追加で実行し、`drop policy "members remove members" on public.workspace_users;` でポリシーを1つ消す。画面のメンバーを外す操作がこの関数を呼ぶので、画面を新しくするのと同時に流す
 2. `.env.example` を `.env.local` に写し、値を入れる
 
    | 変数 | 値 |

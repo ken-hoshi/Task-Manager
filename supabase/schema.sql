@@ -277,7 +277,8 @@ create policy "update self" on public.users
   using (auth_user_id = (select auth.uid()))
   with check (auth_user_id = (select auth.uid()));
 
--- workspace と workspace_users の追加は RPC だけ。読む・変える・抜けさせるのはメンバーだけ
+-- workspace と workspace_users の追加と、メンバーを外すのは RPC だけ。読む・名前を変えるのはメンバーだけ
+-- （変えられる列は名前だけ。権限の節で絞る）
 create policy "members read workspace" on public.workspace
   for select to authenticated using (id in (select private.my_workspace_ids()));
 create policy "members rename workspace" on public.workspace
@@ -287,8 +288,6 @@ create policy "members rename workspace" on public.workspace
 
 create policy "members read membership" on public.workspace_users
   for select to authenticated using (workspace_id in (select private.my_workspace_ids()));
-create policy "members remove members" on public.workspace_users
-  for delete to authenticated using (workspace_id in (select private.my_workspace_ids()));
 
 create policy "members only" on public.workspace_task_genre
   for all to authenticated
@@ -454,14 +453,34 @@ create unique index mail_notifications_deadline_unique on public.mail_notificati
 -- ワークスペースの作成と参加（RPC）
 -- ---------------------------------------------------------------
 
+-- 参加用の合言葉（space_id）を、まだ使われていない8文字で作る。作成とメンバーを外すときの RPC から呼ぶ
+create function private.new_space_id()
+returns text
+language plpgsql volatile security definer set search_path = ''
+as $$
+declare
+  chars constant text := 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  random_bytes bytea;
+  new_space_id text;
+begin
+  loop
+    -- 暗号に使える乱数（gen_random_uuid）から8文字を作る。7・9バイト目には版と種類の印が入るので、6〜9バイト目は使わない
+    random_bytes := uuid_send(gen_random_uuid());
+    select string_agg(substr(chars, 1 + get_byte(random_bytes, i) % 62, 1), '' order by i)
+      into new_space_id
+      from unnest(array[0, 1, 2, 3, 4, 5, 10, 11]) as i;
+    exit when not exists (select 1 from public.workspace where space_id = new_space_id);
+  end loop;
+  return new_space_id;
+end;
+$$;
+
 -- 同じ名前があれば 23505 を返す。作った人をメンバーに入れ、参加用の合言葉（space_id）を返す
 create function public.create_workspace(p_workspace_name text)
 returns text
 language plpgsql security definer set search_path = ''
 as $$
 declare
-  chars constant text := 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-  random_bytes bytea;
   new_space_id text;
   new_workspace_id integer;
 begin
@@ -471,14 +490,7 @@ begin
   if exists (select 1 from public.workspace where workspace_name = p_workspace_name) then
     raise exception 'workspace name already exists' using errcode = '23505';
   end if;
-  loop
-    -- 暗号に使える乱数（gen_random_uuid）から8文字を作る。7・9バイト目には版と種類の印が入るので、6〜9バイト目は使わない
-    random_bytes := uuid_send(gen_random_uuid());
-    select string_agg(substr(chars, 1 + get_byte(random_bytes, i) % 62, 1), '' order by i)
-      into new_space_id
-      from unnest(array[0, 1, 2, 3, 4, 5, 10, 11]) as i;
-    exit when not exists (select 1 from public.workspace where space_id = new_space_id);
-  end loop;
+  new_space_id := private.new_space_id();
   insert into public.workspace (workspace_name, space_id) values (p_workspace_name, new_space_id)
     returning id into new_workspace_id;
   insert into public.workspace_users (workspace_id, user_id)
@@ -521,12 +533,41 @@ begin
 end;
 $$;
 
+-- メンバーを外し、参加用の合言葉（space_id）を作り直して返す。外された人が覚えていた古い合言葉で戻れないように。
+-- 外すのはメンバーなら誰でもできる（役割はまだ無い。README の既知の問題）。自分を外すこともでき、
+-- そのときは作り直した合言葉を返さない（抜けた人に新しい合言葉を渡さないため）
+create function public.remove_workspace_member(p_workspace_id integer, p_user_id integer)
+returns text
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  new_space_id text;
+begin
+  if p_workspace_id is null or p_workspace_id not in (select private.my_workspace_ids()) then
+    raise exception 'not a member of the workspace' using errcode = '42501';
+  end if;
+  delete from public.workspace_users where workspace_id = p_workspace_id and user_id = p_user_id;
+  if not found then
+    raise exception 'member not found' using errcode = 'P0002';
+  end if;
+  new_space_id := private.new_space_id();
+  update public.workspace set space_id = new_space_id where id = p_workspace_id;
+  if p_user_id = (select private.current_user_id()) then
+    return null;
+  end if;
+  return new_space_id;
+end;
+$$;
+
 revoke all on function public.create_workspace(text) from public, anon;
 revoke all on function public.find_workspace_by_space_id(text) from public, anon;
 revoke all on function public.join_workspaces(text[]) from public, anon;
+revoke all on function public.remove_workspace_member(integer, integer) from public, anon;
+revoke all on function private.new_space_id() from public, anon, authenticated;
 grant execute on function public.create_workspace(text) to authenticated;
 grant execute on function public.find_workspace_by_space_id(text) to authenticated;
 grant execute on function public.join_workspaces(text[]) to authenticated;
+grant execute on function public.remove_workspace_member(integer, integer) to authenticated;
 
 -- 無料プランは7日ほど DB が使われないと自動で止まるので、Vercel Cron が毎日これを呼ぶ（app/api/keepAlive）。
 -- ログインしていない人にも呼べるが、返すのは状態の一覧の件数だけ
@@ -585,10 +626,17 @@ revoke all on all functions in schema private from anon;
 grant select, insert, update, delete on all tables in schema public to authenticated;
 -- users で本人が変えられるのは名前だけ。行を足す・消す・email と auth_user_id を書くのは、登録のトリガーだけ
 -- （email を書き換えられると、まだ登録していない人のアドレスを先に押さえ、その人の登録を一意の制約で落とせる）。
--- 上の「all tables」の grant を流し直したときは、この3行も続けて流す（流さないと users 全体の update が戻る）
+-- 上の「all tables」の grant を流し直したときは、ここから下の revoke と grant も続けて流す
+-- （流さないと users・workspace 全体の update と workspace_users の delete が戻る）
 revoke update on public.users from authenticated;
 grant update (name) on public.users to authenticated;
 revoke insert, delete on public.users from authenticated;
+-- workspace で本人たちが変えられるのは名前だけ。参加の合言葉（space_id）は、作成とメンバーを外す RPC だけが作る
+-- （書き換えられると、短い合言葉や外された人が知っている合言葉にできる）
+revoke update on public.workspace from authenticated;
+grant update (workspace_name) on public.workspace to authenticated;
+-- メンバーを外すのは RPC（remove_workspace_member）だけ。直接消すと合言葉の作り直しを飛ばせる
+revoke delete on public.workspace_users from authenticated;
 grant usage, select on all sequences in schema public to authenticated;
 
 -- ---------------------------------------------------------------
