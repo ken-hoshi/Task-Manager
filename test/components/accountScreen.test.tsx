@@ -392,14 +392,15 @@ describe("パスワードの編集", () => {
     change(field(/^今のパスワード/), current);
   };
 
-  it("保存すると、今のパスワードで確かめてから新しいパスワードを送る", async () => {
+  it("保存すると、今のパスワードで確かめてから、新しいパスワードを今のパスワードと一緒に送る", async () => {
     await open();
     expect(field(/^新しいパスワード\*/)).toHaveAccessibleDescription("英字と数字を両方含む8文字以上（記号も使えます）");
     fill("newpass123", "newpass123", "abcd1234");
     await submit();
 
     expect(mockSignIn).toHaveBeenCalledWith({ email: "yamada@example.com", password: "abcd1234" });
-    expect(mockUpdateUser).toHaveBeenCalledWith({ password: "newpass123" });
+    // 画面の確かめだけに頼らず、サーバー（Supabase の「今のパスワードを求める」設定）でも確かめさせる
+    expect(mockUpdateUser).toHaveBeenCalledWith({ password: "newpass123", current_password: "abcd1234" });
     expect(mockSetNotification).toHaveBeenCalledWith({ message: "パスワードを更新しました。", color: 0 });
     expect(button("パスワードを編集")).toHaveFocus();
   });
@@ -409,7 +410,7 @@ describe("パスワードの編集", () => {
     fill("newpass123!#", "newpass123!#", "abcd1234");
     await submit();
 
-    expect(mockUpdateUser).toHaveBeenCalledWith({ password: "newpass123!#" });
+    expect(mockUpdateUser).toHaveBeenCalledWith({ password: "newpass123!#", current_password: "abcd1234" });
   });
 
   it("新しいパスワードが規則に合わなければ、その欄へフォーカスを移す", async () => {

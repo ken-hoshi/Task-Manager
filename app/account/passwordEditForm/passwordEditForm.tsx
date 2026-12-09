@@ -108,9 +108,12 @@ const PasswordEditForm: React.FC<PasswordEditForm> = ({
     }
 
     try {
+      // 今のパスワードも送り、サーバーでも確かめさせる（Supabase の「今のパスワードを求める」設定）。
+      // 上の validate は画面の中の確かめなので、ログイン中のセッションだけで API を呼ばれると飛ばされる
       const { error: passwordUpdateError } =
         await clientSupabase.auth.updateUser({
           password: newPassword,
+          current_password: currentPassword,
         });
 
       if (passwordUpdateError) {
