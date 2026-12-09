@@ -61,6 +61,12 @@ insert into public.tasks (task_name, deadline_date, start_date, number_of_days, 
 delete from public.workspace_users
   where user_id = (select id from public.users where email = 'rls-test-c@example.com');
 
+-- A が入っていない、C だけのワークスペース（メンバーでない人がメンバーを外せないことを確かめる）
+insert into public.workspace (workspace_name, space_id) values ('RLS Test WS C', 'rlstestC');
+insert into public.workspace_users (workspace_id, user_id)
+  select w.id, u.id from public.workspace w, public.users u
+  where w.space_id = 'rlstestC' and u.email = 'rls-test-c@example.com';
+
 -- A からは見えない B の id を、なりすます前に控える
 select set_config('rls_test.ws_b', (select id::text from public.workspace where space_id = 'rlstestB'), true);
 select set_config('rls_test.user_b', (select id::text from public.users where email = 'rls-test-b@example.com'), true);
@@ -68,6 +74,7 @@ select set_config('rls_test.task_b', (select id::text from public.tasks where ta
 select set_config('rls_test.user_c', (select id::text from public.users where email = 'rls-test-c@example.com'), true);
 select set_config('rls_test.task_c', (select id::text from public.tasks where task_name = 'RLS Test C task'), true);
 select set_config('rls_test.sp_b', (select id::text from public.small_projects where small_project_name = 'RLS Test SP rlstestB'), true);
+select set_config('rls_test.ws_c', (select id::text from public.workspace where space_id = 'rlstestC'), true);
 
 insert into public.task_attachments (task_id, file_path, file_name)
   values (current_setting('rls_test.task_b')::integer, 'public/rls-test-b-file', 'b.txt');
@@ -105,11 +112,12 @@ begin
     raise exception 'FAIL 5: A が B のタスクを変えられる';
   end if;
 
-  delete from public.workspace_users where workspace_id = current_setting('rls_test.ws_b')::integer;
-  get diagnostics n = row_count;
-  if n <> 0 then
+  -- メンバーを外すのは RPC だけ。表を直接消す権限は無い
+  begin
+    delete from public.workspace_users where workspace_id = current_setting('rls_test.ws_b')::integer;
     raise exception 'FAIL 6: A が B のワークスペースのメンバーを外せる';
-  end if;
+  exception when insufficient_privilege then null;
+  end;
 
   begin
     insert into public.projects (project_name, workspace_id)
@@ -281,6 +289,59 @@ begin
   end;
 end $$;
 
+-- メンバーを外すと参加の合言葉が作り直され、外された人は古い合言葉で戻れない（A は B のワークスペースに参加済み）
+do $$
+declare
+  new_code text;
+begin
+  -- 自分のワークスペースでも、表を直接消して外すことはできない（合言葉の作り直しを飛ばせないように）
+  begin
+    delete from public.workspace_users
+      where workspace_id = current_setting('rls_test.ws_b')::integer
+        and user_id = current_setting('rls_test.user_b')::integer;
+    raise exception 'FAIL 40: メンバーを RPC を通さずに外せる';
+  exception when insufficient_privilege then null;
+  end;
+  -- 合言葉を直接書き換えることもできない（短い合言葉や知っている合言葉にされないように）
+  begin
+    update public.workspace set space_id = 'easy' where id = current_setting('rls_test.ws_b')::integer;
+    raise exception 'FAIL 41: 参加の合言葉を直接書き換えられる';
+  exception when insufficient_privilege then null;
+  end;
+  -- 自分の入っていないワークスペース（C だけの WS C）のメンバーは外せない。合言葉が変わらないことは最後に確かめる
+  begin
+    perform public.remove_workspace_member(
+      current_setting('rls_test.ws_c')::integer, current_setting('rls_test.user_c')::integer);
+    raise exception 'FAIL 43: メンバーでないワークスペースのメンバーを外せる';
+  exception when insufficient_privilege then null;
+  end;
+  new_code := public.remove_workspace_member(
+    current_setting('rls_test.ws_b')::integer, current_setting('rls_test.user_b')::integer);
+  if new_code is null or new_code = 'rlstestB'
+     or (select space_id from public.workspace where id = current_setting('rls_test.ws_b')::integer) <> new_code
+     or exists (select 1 from public.workspace_users
+                where workspace_id = current_setting('rls_test.ws_b')::integer
+                  and user_id = current_setting('rls_test.user_b')::integer) then
+    raise exception 'FAIL 42: メンバーを外しても、その行が消えないか、参加の合言葉が作り直されない';
+  end if;
+  -- 自分を外したときは、作り直した合言葉を受け取らない（抜けた人に新しい合言葉を渡さない）
+  if public.remove_workspace_member(
+       (select id from public.workspace where space_id = 'rlstestA'), (select private.current_user_id())) is not null then
+    raise exception 'FAIL 46: 自分を外した人が、作り直した合言葉を受け取れる';
+  end if;
+end $$;
+
+-- 外された B になりすまし、古い合言葉で戻れないことを確かめる
+select set_config('request.jwt.claims', '{"sub": "00000000-0000-0000-0000-00000000000b", "role": "authenticated"}', true);
+do $$
+begin
+  begin
+    perform public.join_workspaces(array['rlstestB']);
+    raise exception 'FAIL 44: 外された人が古い合言葉で戻れる';
+  exception when no_data_found then null;
+  end;
+end $$;
+
 -- ---------------------------------------------------------------
 -- ログインしていない人（anon）
 -- ---------------------------------------------------------------
@@ -312,6 +373,14 @@ begin
 end $$;
 
 reset role;
+
+-- A が外そうとして断られた WS C の合言葉は、作り直されていない
+do $$
+begin
+  if not exists (select 1 from public.workspace where space_id = 'rlstestC') then
+    raise exception 'FAIL 45: メンバーでない人が外そうとしただけで、合言葉が作り直される';
+  end if;
+end $$;
 
 -- 認証のメールが変わったら、users のメールもそろう（postgres の権限で、認証の側を変える）
 update auth.users set email = 'rls-test-c-changed@example.com'

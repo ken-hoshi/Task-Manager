@@ -171,6 +171,7 @@ const WorkspaceSettings: React.FC<WorkspaceSettingsProps> = ({
               members={members}
               setMembers={setMembers}
               onOpenConfirm={() => setActiveForm(null)}
+              onSpaceIdChange={(spaceId) => setWorkspaceData((prev) => ({ ...prev, spaceId }))}
             />
           </TabsContent>
         </Tabs>

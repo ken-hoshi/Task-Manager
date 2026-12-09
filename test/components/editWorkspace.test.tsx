@@ -2,7 +2,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { DragEndEvent } from "@dnd-kit/core";
 import SuspenseEditWorkspace from "@/app/editWorkspace/suspenseEditWorkspace/suspenseEditWorkspace";
-import { opsOf, insertsOf, resetSupabaseMock, setResponses } from "../helpers/mockSupabase";
+import { opsOf, insertsOf, resetSupabaseMock, rpcArgsOf, setResponses } from "../helpers/mockSupabase";
 
 const mockPush = jest.fn();
 const mockLogout = jest.fn();
@@ -690,8 +690,8 @@ describe("メンバー", () => {
     expect(rows.map((row) => row.textContent)).toEqual(["自分の名前（自分）", "佐藤"]);
   });
 
-  it("確認で「外す」を押すと、そのメンバーを外す", async () => {
-    setResponses("workspace_users", ok());
+  it("確認で「外す」を押すと、そのメンバーを外し、作り直された参加コードを出す", async () => {
+    setResponses("rpc:remove_workspace_member", ok("space-new"));
     await renderPage();
     openMemberTab();
 
@@ -699,26 +699,31 @@ describe("メンバー", () => {
     button("「佐藤」をメンバーから外す").focus();
     fireEvent.click(button("「佐藤」をメンバーから外す"));
     expect(screen.getByRole("dialog", { name: "「佐藤」を外しますか？" })).toBeInTheDocument();
-    expect(opsOf("workspace_users")).toEqual([]);
+    expect(rpcArgsOf("remove_workspace_member")).toEqual([]);
 
     await act(async () => {
       fireEvent.click(button("外す"));
     });
 
-    expect(opsOf("workspace_users")).toEqual([
-      ["delete", []],
-      ["eq", ["workspace_id", 1]],
-      ["eq", ["user_id", 6]],
-    ]);
+    // 外すのは DB の関数で行う（行の削除と参加コードの作り直しを1つにする）。表を直接消さない
+    expect(rpcArgsOf("remove_workspace_member")).toEqual([{ p_workspace_id: 1, p_user_id: 6 }]);
+    expect(opsOf("workspace_users")).toEqual([]);
+    // 外された人が古いコードで戻れないよう、コードは作り直される
+    expect(screen.getByText("space-new")).toBeInTheDocument();
+    expect(screen.queryByText("space-abc")).not.toBeInTheDocument();
     expect(screen.queryByText("佐藤")).not.toBeInTheDocument();
-    expect(mockSetNotification).toHaveBeenCalledWith({ message: "メンバーを外しました。", color: 0 });
+    expect(mockSetNotification).toHaveBeenCalledWith({
+      message: "メンバーを外し、参加コードを作り直しました。",
+      color: 0,
+    });
     expect(mockLogout).not.toHaveBeenCalled();
     // 外した行のボタンは消えるので、残っている行のボタンへフォーカスを移す
     await waitFor(() => expect(button("「自分の名前」をメンバーから外す")).toHaveFocus());
   });
 
-  it("自分を外すときは確認で伝え、外したらログアウトする", async () => {
-    setResponses("workspace_users", ok());
+  it("自分を外すときは確認で伝え、外したらログアウトする。作り直したコードは受け取らない", async () => {
+    // 自分を外したとき、関数は新しいコードを返さない
+    setResponses("rpc:remove_workspace_member", ok(null));
     await renderPage();
     openMemberTab();
 
@@ -728,12 +733,16 @@ describe("メンバー", () => {
       fireEvent.click(button("外す"));
     });
 
+    expect(rpcArgsOf("remove_workspace_member")).toEqual([{ p_workspace_id: 1, p_user_id: 5 }]);
+    expect(mockSetNotification).toHaveBeenCalledWith({ message: "メンバーを外しました。", color: 0 });
+    // 古いコードの表示は残り、"null" のような値に置き換わらない
+    expect(screen.getByText("space-abc")).toBeInTheDocument();
     expect(mockLogout).toHaveBeenCalledTimes(1);
   });
 
   it("外せなかったら知らせて、確認と一覧を残す", async () => {
     const consoleError = jest.spyOn(console, "error").mockImplementation(() => {});
-    setResponses("workspace_users", failed);
+    setResponses("rpc:remove_workspace_member", failed);
     await renderPage();
     openMemberTab();
 
@@ -744,6 +753,7 @@ describe("メンバー", () => {
 
     expect(mockSetNotification).toHaveBeenCalledWith({ message: "メンバーを外せませんでした。", color: 1 });
     expect(screen.getByRole("dialog", { name: "「佐藤」を外しますか？" })).toBeInTheDocument();
+    expect(screen.getByText("space-abc")).toBeInTheDocument();
     consoleError.mockRestore();
   });
 
@@ -755,6 +765,6 @@ describe("メンバー", () => {
     fireEvent.click(button("キャンセル"));
 
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-    expect(opsOf("workspace_users")).toEqual([]);
+    expect(rpcArgsOf("remove_workspace_member")).toEqual([]);
   });
 });

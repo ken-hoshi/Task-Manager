@@ -17,6 +17,8 @@ interface MemberSectionProps {
   members: WorkspaceMember[];
   setMembers: Dispatch<SetStateAction<WorkspaceMember[]>>;
   onOpenConfirm: () => void;
+  // 外したあとに作り直された参加コードを、画面の表示へ渡す
+  onSpaceIdChange: (spaceId: string) => void;
 }
 
 // ワークスペースのメンバーの一覧と、メンバーを外す操作
@@ -26,6 +28,7 @@ const MemberSection: React.FC<MemberSectionProps> = ({
   members,
   setMembers,
   onOpenConfirm,
+  onSpaceIdChange,
 }) => {
   const { useLogout } = Logout();
   const { setNotificationValue } = useNotificationContext();
@@ -50,14 +53,19 @@ const MemberSection: React.FC<MemberSectionProps> = ({
   const handleDelete = async () => {
     if (!deleteTarget) return;
     try {
-      const { error: deleteError } = await clientSupabase
-        .from("workspace_users")
-        .delete()
-        .eq("workspace_id", workspaceId)
-        .eq("user_id", deleteTarget.id);
+      // 行の削除と参加コードの作り直しを、DB の関数で1つにまとめて行う。
+      // コードを作り直さないと、外された人が覚えていた古いコードでそのまま戻れる
+      const { data: newSpaceId, error: deleteError } = await clientSupabase.rpc(
+        "remove_workspace_member",
+        { p_workspace_id: workspaceId, p_user_id: deleteTarget.id }
+      );
 
       if (deleteError) {
         throw deleteError;
+      }
+      // 自分を外したときは、関数は新しいコードを返さない（抜けた人には渡さない）
+      if (typeof newSpaceId === "string") {
+        onSpaceIdChange(newSpaceId);
       }
       const index = members.findIndex((member) => member.id === deleteTarget.id);
       const nextMember = members[index + 1] ?? members[index - 1];
@@ -65,7 +73,11 @@ const MemberSection: React.FC<MemberSectionProps> = ({
       setMembers((prev) => prev.filter((member) => member.id !== deleteTarget.id));
       setDeleteTarget(null);
       setNotificationValue({
-        message: "メンバーを外しました。",
+        // 配ったコードが使えなくなるので、作り直したことも知らせる
+        message:
+          deleteTarget.id === userId
+            ? "メンバーを外しました。"
+            : "メンバーを外し、参加コードを作り直しました。",
         color: 0,
       });
       if (deleteTarget.id === userId) {
