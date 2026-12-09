@@ -4,6 +4,7 @@ import React, { useEffect, useId, useRef, useState } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import rehypeRaw from "rehype-raw";
 import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
+import { rehypeFilterWikiStyle } from "@/app/lib/filterWikiStyle";
 import remarkGfm from "remark-gfm";
 import { ChevronDown, FileText, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -24,7 +25,8 @@ import { useDisplayWorkspaceIdContext } from "@/app/provider/displayWorkspaceIdP
 import { useNotificationContext } from "@/app/provider/notificationProvider";
 import { usePageUpdateContext } from "@/app/provider/pageUpdateProvider";
 
-// 書いた HTML のうち、スクリプトが動くもの（<script>・onerror など）だけを取り除く。説明にある style 属性は残す
+// 書いた HTML のうち、スクリプトが動くもの（<script>・onerror など）を取り除く。説明にある style 属性は残し、
+// 値は描く前に rehypeFilterWikiStyle で文字の見た目の指定だけに絞る（position などで画面を覆えないように）
 export const sanitizeSchema = {
   ...defaultSchema,
   attributes: {
@@ -658,7 +660,7 @@ const Wiki: React.FC<WikiProps> = ({
           ) : currentPage ? (
             <div className={cn("max-w-3xl px-5 py-4", MARKDOWN_CLASSES)}>
               <ReactMarkdown
-                rehypePlugins={[rehypeRaw, [rehypeSanitize, sanitizeSchema]]}
+                rehypePlugins={[rehypeRaw, [rehypeSanitize, sanitizeSchema], rehypeFilterWikiStyle]}
                 remarkPlugins={[remarkGfm]}
                 components={markdownComponents}
               >

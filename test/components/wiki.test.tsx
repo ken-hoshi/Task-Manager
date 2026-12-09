@@ -2,6 +2,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { Options } from "react-markdown";
 import Wiki, { sanitizeSchema } from "@/app/project/wiki/wiki";
+import { rehypeFilterWikiStyle } from "@/app/lib/filterWikiStyle";
 import { insertsOf, opsOf, resetSupabaseMock, setResponses } from "../helpers/mockSupabase";
 
 const requestRefresh = jest.fn();
@@ -99,15 +100,18 @@ describe("表示", () => {
     expect(button("ページを削除")).toBeDisabled();
   });
 
-  it("本文は、HTML を通したうえで危ないものを落とす設定で描く（style 属性は残す）", () => {
+  it("本文は、HTML を通したうえで危ないものを落とし、style は文字の見た目の指定だけに絞って描く", () => {
     render(<Wiki {...props()} />);
-    const [raw, [sanitize, schema]] = markdownProps.rehypePlugins as unknown as [
+    const [raw, [sanitize, schema], filterStyle] = markdownProps.rehypePlugins as unknown as [
       () => void,
       [() => void, unknown],
+      () => void,
     ];
     expect(raw.name).toBe("rehypeRaw");
     expect(sanitize.name).toBe("rehypeSanitize");
     expect(schema).toBe(sanitizeSchema);
+    // sanitize は style の値を絞らないので、そのあとに許す指定だけを残す処理を置く
+    expect(filterStyle).toBe(rehypeFilterWikiStyle);
     // 差し替えた既定の設定（className だけ）に足したのが style だけであること。ほかを緩めたら落ちる
     expect(sanitizeSchema).toEqual({ attributes: { "*": ["className", "style"] } });
   });
