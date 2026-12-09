@@ -60,11 +60,16 @@ const PasswordEditForm: React.FC<PasswordEditForm> = ({
     confirmPassword: string,
     currentPassword: string
   ) => {
-    const newInvalid = !isValidPassword(newPassword);
+    const ruleInvalid = !isValidPassword(newPassword);
+    // 今のと同じパスワードはサーバーが same_password で断るので、理由が分かるよう画面で先に止める
+    const sameAsCurrent = !ruleInvalid && newPassword === currentPassword;
+    const newInvalid = ruleInvalid || sameAsCurrent;
     const confirmInvalid = newPassword !== confirmPassword;
 
-    if (newInvalid) {
+    if (ruleInvalid) {
       setNewPasswordError(PASSWORD_ERROR);
+    } else if (sameAsCurrent) {
+      setNewPasswordError("今のパスワードと違うものにしてください。");
     }
     if (confirmInvalid) {
       setConfirmPasswordError("確認用のパスワードが、新しいパスワードと違います。");
@@ -108,9 +113,12 @@ const PasswordEditForm: React.FC<PasswordEditForm> = ({
     }
 
     try {
+      // 今のパスワードも送り、サーバーでも確かめさせる（Supabase の「今のパスワードを求める」設定）。
+      // 上の validate は画面の中の確かめなので、ログイン中のセッションだけで API を呼ばれると飛ばされる
       const { error: passwordUpdateError } =
         await clientSupabase.auth.updateUser({
           password: newPassword,
+          current_password: currentPassword,
         });
 
       if (passwordUpdateError) {
