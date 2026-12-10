@@ -1,5 +1,7 @@
 import Form from "@/app/top/form/form";
-import { render, screen, fireEvent, act } from "@testing-library/react";
+import { render, screen, fireEvent, act, within } from "@testing-library/react";
+import { renderToString } from "react-dom/server.node";
+import { hydrateRoot } from "react-dom/client";
 import { login } from "../../app/hooks/login";
 
 const setNotificationValue = jest.fn();
@@ -96,5 +98,41 @@ describe("ログインの欄", () => {
       color: 1,
     });
     expect(screen.getByRole("button", { name: "ログイン" })).not.toBeDisabled();
+  });
+});
+
+// JavaScript を読み終える前（React が結び付く前）に押されると、ブラウザが素の GET でフォームを送り、
+// メールとパスワードが URL に載る。サーバーで作る HTML の時点で押せない形にし、送る形も POST にしておく
+describe("JavaScript を読み終える前のログインの欄", () => {
+  it("サーバーで作る HTML では、ログインのボタンを押せず、フォームは POST で送る形になっている", () => {
+    mockLogin(undefined);
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(<Form />);
+
+    expect(within(container).getByRole("button", { name: "ログイン" })).toBeDisabled();
+    expect(within(container).getByRole("form", { name: "ログイン" })).toHaveAttribute("method", "post");
+  });
+
+  it("結び付く前に打った値は、結び付いたあとも消えず、押せるようになったボタンでその値を送る", async () => {
+    const useLogin = mockLogin(undefined);
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    container.innerHTML = renderToString(<Form />);
+    (within(container).getByLabelText("メールアドレス") as HTMLInputElement).value = "typed@example.com";
+    (within(container).getByLabelText("パスワード") as HTMLInputElement).value = "password123";
+
+    const root = await act(async () => hydrateRoot(container, <Form />));
+    try {
+      expect(within(container).getByLabelText("メールアドレス")).toHaveValue("typed@example.com");
+      expect(within(container).getByLabelText("パスワード")).toHaveValue("password123");
+      expect(within(container).getByRole("button", { name: "ログイン" })).toBeEnabled();
+      await act(async () => {
+        fireEvent.submit(within(container).getByRole("form", { name: "ログイン" }));
+      });
+      expect(useLogin).toHaveBeenCalledWith("typed@example.com", "password123");
+    } finally {
+      act(() => root.unmount());
+      container.remove();
+    }
   });
 });
