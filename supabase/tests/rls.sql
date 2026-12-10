@@ -144,6 +144,31 @@ begin
   exception when insufficient_privilege then null;
   end;
 
+  -- 断る文が、担当者が B のメンバー（B）か、そうでないか（外れた C）で変わらない。
+  -- 変わると、メンバーでない人が id を順に試して、ほかのワークスペースの所属を探れる
+  declare
+    msg_member text;
+    msg_outsider text;
+  begin
+    begin
+      insert into public.tasks (task_name, deadline_date, start_date, number_of_days, assigned_user_id, small_project_id)
+        values ('RLS Test probe', current_date, current_date, 1,
+                current_setting('rls_test.user_b')::integer, current_setting('rls_test.sp_b')::integer);
+      raise exception 'FAIL 49: B を担当者にすれば B の小プロジェクトにタスクを足せる';
+    exception when insufficient_privilege then msg_member := sqlerrm;
+    end;
+    begin
+      insert into public.tasks (task_name, deadline_date, start_date, number_of_days, assigned_user_id, small_project_id)
+        values ('RLS Test probe', current_date, current_date, 1,
+                current_setting('rls_test.user_c')::integer, current_setting('rls_test.sp_b')::integer);
+      raise exception 'FAIL 49: 外れた C を担当者にすれば B の小プロジェクトにタスクを足せる';
+    exception when insufficient_privilege then msg_outsider := sqlerrm;
+    end;
+    if msg_member is distinct from msg_outsider then
+      raise exception 'FAIL 49: 担当者が B のメンバーかどうかで断る文が変わる（「%」と「%」）', msg_member, msg_outsider;
+    end if;
+  end;
+
   begin
     insert into public.task_attachments (task_id, file_path, file_name)
       select id, 'public/rls-test-b-file', 'steal.txt' from public.tasks where task_name = 'RLS Test T rlstestA';
