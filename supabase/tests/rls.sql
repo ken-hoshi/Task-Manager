@@ -68,6 +68,7 @@ insert into public.workspace_users (workspace_id, user_id)
   where w.space_id = 'rlstestC' and u.email = 'rls-test-c@example.com';
 
 -- A からは見えない B の id を、なりすます前に控える
+select set_config('rls_test.user_a', (select id::text from public.users where email = 'rls-test-a@example.com'), true);
 select set_config('rls_test.ws_b', (select id::text from public.workspace where space_id = 'rlstestB'), true);
 select set_config('rls_test.user_b', (select id::text from public.users where email = 'rls-test-b@example.com'), true);
 select set_config('rls_test.task_b', (select id::text from public.tasks where task_name = 'RLS Test T rlstestB'), true);
@@ -93,7 +94,9 @@ begin
   if (select count(*) from public.workspace where workspace_name in ('RLS Test WS A', 'RLS Test WS B')) <> 1 then
     raise exception 'FAIL 1: A に B のワークスペースが見える';
   end if;
-  if (select count(*) from public.users where email in ('rls-test-a@example.com', 'rls-test-b@example.com')) <> 1 then
+  -- users の email は本人も含めて読めないので、行は id で探す
+  if (select count(*) from public.users
+      where id in (current_setting('rls_test.user_a')::integer, current_setting('rls_test.user_b')::integer)) <> 1 then
     raise exception 'FAIL 2: A に B の users の行が見える';
   end if;
   if (select count(*) from public.projects where project_name like 'RLS Test %') <> 1
@@ -201,9 +204,19 @@ begin
   if (select count(*) from public.workspace where workspace_name in ('RLS Test WS A', 'RLS Test WS B')) <> 2 then
     raise exception 'FAIL 16: 参加したのに B のワークスペースが見えない';
   end if;
-  if (select count(*) from public.users where email in ('rls-test-a@example.com', 'rls-test-b@example.com')) <> 2 then
+  if (select count(*) from public.users
+      where id in (current_setting('rls_test.user_a')::integer, current_setting('rls_test.user_b')::integer)) <> 2 then
     raise exception 'FAIL 17: 参加したのに B の users の行が見えない';
   end if;
+  -- 同じワークスペースの B の名前は読めるが、メールは読めない（集められないように）
+  if (select name from public.users where id = current_setting('rls_test.user_b')::integer) <> 'RLS Test B' then
+    raise exception 'FAIL 48: 同じワークスペースの人の名前が読めない';
+  end if;
+  begin
+    perform email from public.users where id = current_setting('rls_test.user_b')::integer;
+    raise exception 'FAIL 47: 同じワークスペースの人のメールが読める';
+  exception when insufficient_privilege then null;
+  end;
   if (select count(*) from public.tasks where task_name like 'RLS Test T %') <> 2 then
     raise exception 'FAIL 18: 参加したのに B のタスクが見えない';
   end if;
@@ -222,7 +235,7 @@ begin
   end if;
 
   -- メンバーから外れた C
-  if (select count(*) from public.users where email = 'rls-test-c@example.com') <> 1 then
+  if (select count(*) from public.users where id = current_setting('rls_test.user_c')::integer) <> 1 then
     raise exception 'FAIL 28: 外れたメンバーが担当のタスクがあるのに、その人の名前が読めない';
   end if;
   update public.tasks set status_id = 2 where id = current_setting('rls_test.task_c')::integer;
