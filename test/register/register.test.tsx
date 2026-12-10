@@ -3,6 +3,8 @@ import Register from "@/app/register/page";
 import { NotificationProvider } from "@/app/provider/notificationProvider";
 import { act, render, screen, fireEvent, within } from "@testing-library/react";
 import { useRouter } from "next/navigation";
+import { renderToString } from "react-dom/server.node";
+import { hydrateRoot } from "react-dom/client";
 
 process.env.NEXT_PUBLIC_ALLOWED_EMAIL_DOMAIN = "example.com";
 
@@ -284,5 +286,52 @@ describe("Register コンポーネント", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("登録できませんでした。");
     expect(submitButton()).toBeEnabled();
     consoleError.mockRestore();
+  });
+});
+
+// JavaScript を読み終える前（React が結び付く前）に押されると、ブラウザが素の GET でフォームを送り、
+// メールとパスワードが URL に載る。サーバーで作る HTML の時点で押せない形にし、送る形も POST にしておく
+describe("JavaScript を読み終える前の新規登録の欄", () => {
+  it("サーバーで作る HTML では、登録のボタンを押せず、フォームは POST で送る形になっている", () => {
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(
+      <NotificationProvider>
+        <Register />
+      </NotificationProvider>
+    );
+
+    expect(within(container).getByRole("button", { name: "登録する" })).toBeDisabled();
+    expect(within(container).getByRole("form", { name: "新規登録" })).toHaveAttribute("method", "post");
+  });
+
+  it("結び付く前に打った値は、結び付いたあとも消えず、押せるようになったボタンでその値を送る", async () => {
+    const useSignUp = jest.fn(async () => undefined);
+    (signUp as jest.Mock).mockReturnValue({ useSignUp });
+    const page = (
+      <NotificationProvider>
+        <Register />
+      </NotificationProvider>
+    );
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    container.innerHTML = renderToString(page);
+    (within(container).getByLabelText(/^名前/) as HTMLInputElement).value = "山田 太郎";
+    (within(container).getByLabelText(/^メールアドレス/) as HTMLInputElement).value = "typed@example.com";
+    (within(container).getByLabelText(/^パスワード/) as HTMLInputElement).value = "password123";
+
+    const root = await act(async () => hydrateRoot(container, page));
+    try {
+      expect(within(container).getByLabelText(/^名前/)).toHaveValue("山田 太郎");
+      expect(within(container).getByLabelText(/^メールアドレス/)).toHaveValue("typed@example.com");
+      expect(within(container).getByLabelText(/^パスワード/)).toHaveValue("password123");
+      expect(within(container).getByRole("button", { name: "登録する" })).toBeEnabled();
+      await act(async () => {
+        fireEvent.submit(within(container).getByRole("form", { name: "新規登録" }));
+      });
+      expect(useSignUp).toHaveBeenCalledWith("山田 太郎", "typed@example.com", "password123");
+    } finally {
+      act(() => root.unmount());
+      container.remove();
+    }
   });
 });

@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useFormContext } from "../provider/formProvider";
 import { signUp } from "../hooks/signUp";
+import { useHydrated } from "../hooks/useHydrated";
 import { useNotificationContext } from "../provider/notificationProvider";
 import NotificationBanner from "../component/notificationBanner/notificationBanner";
 import { EMAIL_NOT_ALLOWED, isAllowedEmail } from "../lib/isAllowedEmail";
@@ -21,15 +22,11 @@ const Register: React.FC = () => {
   const { notificationValue } = useNotificationContext();
   const router = useRouter();
   const { useSignUp } = signUp();
+  const hydrated = useHydrated();
 
   const [emailError, setEmailError] = useState("");
   const [passwordError, setPasswordError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    password: "",
-  });
 
   const validate = (email: string, password: string) => {
     const emailInvalid = !isAllowedEmail(email);
@@ -55,18 +52,18 @@ const Register: React.FC = () => {
     router.push("/");
   };
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    setFormData((prevData) => ({ ...prevData, [name]: value }));
-  };
-
   const handleFocus = (event: React.FocusEvent<HTMLInputElement>) => {
     event.target.select();
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  // 欄の値は React に持たせず、送るときにフォームから読む。React が結び付く前に打たれた値
+  // （パスワード管理ソフトが入れた値も）を、結び付いたあとの描き直しで消さないため
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const { name, email, password } = formData;
+    const data = new FormData(e.currentTarget);
+    const name = String(data.get("name") ?? "");
+    const email = String(data.get("email") ?? "");
+    const password = String(data.get("password") ?? "");
 
     if (loading) return;
     setLoading(true);
@@ -110,7 +107,8 @@ const Register: React.FC = () => {
 
         <h1 className="m-0 text-2xl font-semibold tracking-tight">新規登録</h1>
 
-        <form aria-label="新規登録" onSubmit={handleSubmit} className="space-y-4">
+        {/* method="post" と、結び付くまで押せないボタンは、JavaScript を読む前の素の送信で値が URL に載るのを防ぐ（useHydrated） */}
+        <form aria-label="新規登録" method="post" onSubmit={handleSubmit} className="space-y-4">
           <FormField label="名前" htmlFor="register-name" required>
             <Input
               id="register-name"
@@ -118,8 +116,6 @@ const Register: React.FC = () => {
               name="name"
               autoComplete="name"
               required
-              value={formData.name}
-              onChange={handleChange}
               onFocus={handleFocus}
             />
           </FormField>
@@ -133,8 +129,6 @@ const Register: React.FC = () => {
               required
               aria-invalid={emailError ? true : undefined}
               aria-describedby={emailError ? "register-email-error" : undefined}
-              value={formData.email}
-              onChange={handleChange}
               onFocus={handleFocus}
             />
             {emailError && (
@@ -153,8 +147,6 @@ const Register: React.FC = () => {
               required
               aria-invalid={passwordError ? true : undefined}
               aria-describedby="register-password-note"
-              value={formData.password}
-              onChange={handleChange}
               onFocus={handleFocus}
             />
             {/* key を分けて要素ごと入れ替える（既存の要素に role="alert" を足すだけだと読み上げられない環境がある） */}
@@ -169,11 +161,17 @@ const Register: React.FC = () => {
             )}
           </FormField>
 
-          <Button type="submit" className="w-full" disabled={loading}>
+          <Button type="submit" className="w-full" disabled={loading || !hydrated}>
             {loading && <Loader2 className="size-4 animate-spin" aria-hidden />}
             登録する
           </Button>
         </form>
+        {/* フォームの外に置く（フォームの中だと space-y の最後の子が変わり、ボタンの下に余白が増える） */}
+        <noscript>
+          <p className="m-0 text-sm text-destructive">
+            登録には JavaScript が要ります。ブラウザの設定で有効にしてください。
+          </p>
+        </noscript>
 
         <Button type="button" variant="ghost" className="self-center" onClick={handleBackTop}>
           <ArrowLeft className="size-4" aria-hidden />
