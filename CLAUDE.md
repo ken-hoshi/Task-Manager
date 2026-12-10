@@ -35,7 +35,7 @@ Next.js は版が新しく、手元の知識と違うところがある。Next �
 - 操作できる要素は button か link にする。入力欄はすべてラベルを持つ
 - 見出し・リストの見た目は Tailwind の土台（preflight）が消す。Markdown を描くところでは付け直す（`app/project/wiki/wiki.tsx` の `MARKDOWN_CLASSES`）
 - 画面を手直しするときは、見た目の PR（`refactor:`）と、そのすぐあとの不具合の PR（`fix:`）に分ける。見た目の PR では保存の処理を変えず、作りを変えたことで変わる動きを説明文に書く
-- 直していない不具合は README の「既知の問題」に書き、直したら消す
+- 直していない不具合は `docs/known-issues.md`（README の「くわしい資料」からリンク）に書き、直したら消す
 
 ## PR
 
