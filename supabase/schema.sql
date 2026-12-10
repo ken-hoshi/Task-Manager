@@ -351,6 +351,19 @@ begin
      and new.small_project_id is not distinct from old.small_project_id then
     return new;
   end if;
+  -- 呼んだ人がそのワークスペースのメンバーでなければ、担当者を調べずに、RLS と同じ文で断る。
+  -- 先に担当者を調べると、断る文の違いから、メンバーでない人がほかのワークスペースの所属を探れる
+  -- （このトリガーは RLS の WITH CHECK より先に動く）。
+  -- ログインした呼び出しは auth.uid() で見分ける（users の行が消えたあとも JWT が残る人を、確かめの外に出さない）。
+  -- postgres などログインしていない呼び出しは、今までどおり担当者を確かめる
+  if new.small_project_id is not null
+     and (select auth.uid()) is not null
+     and not coalesce(
+       private.workspace_of_small_project(new.small_project_id) in (select private.my_workspace_ids()),
+       false
+     ) then
+    raise exception 'new row violates row-level security policy for table "tasks"' using errcode = '42501';
+  end if;
   if new.small_project_id is not null
      and not private.is_member(new.assigned_user_id, private.workspace_of_small_project(new.small_project_id)) then
     raise exception 'assignee is not a member of the workspace' using errcode = '42501';

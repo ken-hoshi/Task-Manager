@@ -112,15 +112,15 @@ Jest のテストは477件あります。
 - ワークスペース名は全ワークスペースで一意なので、作成や名前の変更が断られたことから、ほかのチームに同じ名前があると分かる（一意の範囲を決め直す必要がある）
 - wiki に `<img src="https://…">` や `![](https://…)` を書くと、ページを開いたメンバーのブラウザが外の画像を読みに行き、その人の IP と開いた時刻が画像の置き場に残る（画像を中継するか、読める置き場を絞る仕組みが要る）
 - AI への質問に、人ごとの回数の上限が無い。1回の長さ（質問4000字、答えと考える量を合わせて4096トークン）には上限があるが、登録した人なら何度でも呼べ、費用は運営者の Gemini の鍵で払う（回数を数える表か、外の仕組みが要る）
-- タスクを担当者付きで足そうとして断られたとき、担当者がその小プロジェクトのワークスペースのメンバーかどうかで、エラーの文が変わる。登録しただけの人でも、整数の id を順に試せば、どの id 同士が同じワークスペースかが分かる（名前やメールは分からず、何も書き込まれない。担当者を確かめるトリガーを、呼んだ人のメンバーの確かめのあとに動かす形にする必要がある）
 - 同じワークスペースの人と元のメンバーの auth_user_id（認証の利用者の uuid）は、今も読める。メールは読めないようにしたが、アプリが自分の行を探す絞り込みにこの列を使うので残している（自分の id を返す DB の関数に替えれば絞れる。uuid だけでは乗っ取りには使えない）
+- 他人のメールで先に登録しておくと、その人が自分で登録して確認のリンクを押した時点で、先に登録した人のパスワードでログインできるアカウントになる。Supabase Auth は、確かめていない利用者がいるメールで登録し直されても、名乗った本人か分からないのでパスワードも表示名も変えず、確認のメールだけを送り直すため（その人は自分のパスワードでログインできない。中身は空のアカウントで、表示名は先に登録した人が決めた名前になる）。この画面にはパスワードの再設定が無いので、困ったときは管理者が Supabase の管理画面で利用者を消せば登録し直せる（パスワードの再設定の画面が要る）
 - 登録できるメールのドメインは、ユーザーを作るときだけ確かめる。認証のメールを API で別のドメインに変えると、確かめずに通る（メールの変更でもドメインを確かめる仕組みが要る）
 
 ## セットアップ
 
 必要なもの：Node.js 22、Supabase のプロジェクト（無料プランで動く）、Gemini の API キー（AI に質問する機能を使うときだけ）
 
-1. Supabase の SQL Editor で `supabase/schema.sql` を1回実行する。空のプロジェクトに、表・RLS・関数・ストレージがそろう。2026-11-26 より前の `schema.sql` で作った DB では、権限の節の users の3行（`revoke update` から `revoke insert, delete` まで）を追加で実行する。2026-12-02 より前なら、メールをそろえるトリガー（`sync_user_email`）と2つの一意の索引（`workspace_name_unique`・`mail_notifications_deadline_unique`）も追加で実行する。その前に、同じ名前のワークスペースや同じ締切の通知が無いかを確かめ（あると索引を作れない）、users のメールを認証のメールに1回そろえる（`update public.users u set email = a.email from auth.users a where a.id = u.auth_user_id and u.email is distinct from a.email;`。トリガーはこれから先の変更しかそろえない）。2026-12-09 より前なら、`private.new_space_id`・`public.remove_workspace_member` の2つの関数と、それを呼ぶ形にした `create_workspace`（`create or replace` で）、関数の権限の行、権限の節の workspace と workspace_users の3行を追加で実行し、`drop policy "members remove members" on public.workspace_users;` でポリシーを1つ消す。画面のメンバーを外す操作がこの関数を呼ぶので、画面を新しくするのと同時に流す。users のメールの列を絞る前（2026-12-09 の2つめの直しより前）の DB なら、権限の節の users の select の2行（`revoke select` と `grant select (id, name, auth_user_id)`）も追加で実行する。アカウントの画面が users を名前だけで読む版になってから流す（前の版は `select("*")` で読むので、流すと読めなくなる）
+1. Supabase の SQL Editor で `supabase/schema.sql` を1回実行する。空のプロジェクトに、表・RLS・関数・ストレージがそろう。2026-11-26 より前の `schema.sql` で作った DB では、権限の節の users の3行（`revoke update` から `revoke insert, delete` まで）を追加で実行する。2026-12-02 より前なら、メールをそろえるトリガー（`sync_user_email`）と2つの一意の索引（`workspace_name_unique`・`mail_notifications_deadline_unique`）も追加で実行する。その前に、同じ名前のワークスペースや同じ締切の通知が無いかを確かめ（あると索引を作れない）、users のメールを認証のメールに1回そろえる（`update public.users u set email = a.email from auth.users a where a.id = u.auth_user_id and u.email is distinct from a.email;`。トリガーはこれから先の変更しかそろえない）。2026-12-09 より前なら、`private.new_space_id`・`public.remove_workspace_member` の2つの関数と、それを呼ぶ形にした `create_workspace`（`create or replace` で）、関数の権限の行、権限の節の workspace と workspace_users の3行を追加で実行し、`drop policy "members remove members" on public.workspace_users;` でポリシーを1つ消す。画面のメンバーを外す操作がこの関数を呼ぶので、画面を新しくするのと同時に流す。users のメールの列を絞る前（2026-12-09 の2つめの直しより前）の DB なら、権限の節の users の select の2行（`revoke select` と `grant select (id, name, auth_user_id)`）も追加で実行する。アカウントの画面が users を名前だけで読む版になってから流す（前の版は `select("*")` で読むので、流すと読めなくなる）。2026-12-10 より前なら、タスクの担当者を確かめる関数 `private.check_task_assignee` を `create or replace` で流し直す（メンバーでない人が、断る文の違いからほかのワークスペースの所属を探れないようにした。画面は変わらないので、いつ流してもよい）
 2. `.env.example` を `.env.local` に写し、値を入れる
 
    | 変数 | 値 |
