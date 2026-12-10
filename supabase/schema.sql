@@ -547,7 +547,7 @@ end;
 $$;
 
 -- メンバーを外し、参加用の合言葉（space_id）を作り直して返す。外された人が覚えていた古い合言葉で戻れないように。
--- 外すのはメンバーなら誰でもできる（役割はまだ無い。README の既知の問題）。自分を外すこともでき、
+-- 外すのはメンバーなら誰でもできる（役割はまだ無い。docs/known-issues.md）。自分を外すこともでき、
 -- そのときは作り直した合言葉を返さない（抜けた人に新しい合言葉を渡さないため）
 create function public.remove_workspace_member(p_workspace_id integer, p_user_id integer)
 returns text

@@ -1,7 +1,7 @@
 // wiki に書いた HTML の style から、文字の見た目を変える指定だけを残す。
 // position・inset・z-index などを残すと、wiki の枠を抜けて画面全体を覆う偽の画面を作れる。
 // url() も落とすが、これは念のための備え。外の画像は <img> でも読ませられるので、
-// 開いた人の IP と閲覧した時刻が外へ漏れる件は、これでは防げない（README の既知の問題）
+// 開いた人の IP と閲覧した時刻が外へ漏れる件は、これでは防げない（docs/known-issues.md）
 const ALLOWED_PROPERTIES = new Set([
   "color",
   "background-color",

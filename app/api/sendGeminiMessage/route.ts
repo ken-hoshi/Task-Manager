@@ -5,7 +5,7 @@ import { MAX_AI_MESSAGE_LENGTH } from "@/app/lib/aiMessageLimit";
 
 const apiKey = process.env.GEMINI_API_KEY;
 
-// 運営者の鍵で払うので、1回あたりの量に天井を付ける。登録すれば誰でも呼べる（人ごとの回数の上限はまだ無い。README の既知の問題）。
+// 運営者の鍵で払うので、1回あたりの量に天井を付ける。登録すれば誰でも呼べる（人ごとの回数の上限はまだ無い。docs/known-issues.md）。
 // maxOutputTokens は考える分（thinking）と答えを合わせた上限
 const GENERATION_CONFIG = {
   maxOutputTokens: 4096,
