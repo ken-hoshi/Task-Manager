@@ -169,6 +169,32 @@ begin
     end if;
   end;
 
+  -- 自分のタスクを B の小プロジェクトへ付け替えるときも、担当者で断る文が変わらない
+  declare
+    msg_member text;
+    msg_outsider text;
+  begin
+    begin
+      update public.tasks
+        set small_project_id = current_setting('rls_test.sp_b')::integer,
+            assigned_user_id = current_setting('rls_test.user_b')::integer
+        where task_name = 'RLS Test T rlstestA';
+      raise exception 'FAIL 50: 自分のタスクを、B を担当者にして B の小プロジェクトへ移せる';
+    exception when insufficient_privilege then msg_member := sqlerrm;
+    end;
+    begin
+      update public.tasks
+        set small_project_id = current_setting('rls_test.sp_b')::integer,
+            assigned_user_id = current_setting('rls_test.user_c')::integer
+        where task_name = 'RLS Test T rlstestA';
+      raise exception 'FAIL 50: 自分のタスクを、外れた C を担当者にして B の小プロジェクトへ移せる';
+    exception when insufficient_privilege then msg_outsider := sqlerrm;
+    end;
+    if msg_member is distinct from msg_outsider then
+      raise exception 'FAIL 50: 付け替えで、担当者が B のメンバーかどうかで断る文が変わる（「%」と「%」）', msg_member, msg_outsider;
+    end if;
+  end;
+
   begin
     insert into public.task_attachments (task_id, file_path, file_name)
       select id, 'public/rls-test-b-file', 'steal.txt' from public.tasks where task_name = 'RLS Test T rlstestA';
