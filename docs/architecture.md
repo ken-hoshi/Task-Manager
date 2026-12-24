@@ -49,5 +49,5 @@ Jest のテストは486件あります。
 README のスクショは `scripts/take-screenshots.mjs` で撮ります。ヘッドレスの Chrome をデモ用のアカウントでログインさせ、幅 1440px・倍率2で撮ります。
 
 ```bash
-node --env-file=<DEMO_EMAIL と DEMO_PASSWORD を書いたファイル> scripts/take-screenshots.mjs
+node --env-file=<BASE_URL・DEMO_EMAIL・DEMO_PASSWORD を書いたファイル> scripts/take-screenshots.mjs
 ```

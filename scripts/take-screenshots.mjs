@@ -3,8 +3,8 @@
 // 依存は足さない（Node 22 の fetch と WebSocket だけ）。
 //
 // 使い方（リポジトリの直下で。値をコマンドに打つとシェルの履歴に残るので、ファイルから読む）:
-//   node --env-file=<DEMO_EMAIL と DEMO_PASSWORD を書いたファイル> scripts/take-screenshots.mjs
-// 任意: BASE_URL（既定は本番）、CHROME_PATH（既定は macOS の Google Chrome）、WORKSPACE_ID・PROJECT_ID（撮るプロジェクト）
+//   node --env-file=<BASE_URL・DEMO_EMAIL・DEMO_PASSWORD を書いたファイル> scripts/take-screenshots.mjs
+// 任意: CHROME_PATH（既定は macOS の Google Chrome）、WORKSPACE_ID・PROJECT_ID（撮るプロジェクト）
 //
 // 画面を開いて撮るだけで、データは書き換えない（ログインのときにアプリが締切の通知を作ることはある）。
 
@@ -15,7 +15,6 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const BASE_URL = (process.env.BASE_URL ?? "https://task-manager-eta-eosin.vercel.app").replace(/\/$/, "");
 const CHROME_PATH =
   process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const WORKSPACE_ID = process.env.WORKSPACE_ID ?? "36";
@@ -25,8 +24,9 @@ const WIDTH = 1440;
 const HEIGHT = 900;
 
 const { DEMO_EMAIL, DEMO_PASSWORD } = process.env;
-if (!DEMO_EMAIL || !DEMO_PASSWORD) {
-  console.error("DEMO_EMAIL と DEMO_PASSWORD を環境変数で渡してください");
+const BASE_URL = process.env.BASE_URL?.replace(/\/$/, "");
+if (!BASE_URL || !DEMO_EMAIL || !DEMO_PASSWORD) {
+  console.error("BASE_URL・DEMO_EMAIL・DEMO_PASSWORD を環境変数で渡してください");
   process.exit(1);
 }
 

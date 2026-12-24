@@ -17,7 +17,7 @@ const notoSansJp = Noto_Sans_JP({
 
 const defaultUrl = process.env.VERCEL_URL
   ? `https://${process.env.VERCEL_URL}`
-  : "https://task-manager-eta-eosin.vercel.app";
+  : "http://localhost:3000";
 
 export const metadata = {
   metadataBase: new URL(defaultUrl),
